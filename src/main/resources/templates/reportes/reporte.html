@@ -10,13 +10,10 @@
     <div class="alert alert-danger" th:if="${mensajeError}" th:text="${mensajeError}"></div>
     <div class="alert alert-info" th:if="${mensajeSinDatos}" th:text="${mensajeSinDatos}"></div>
 
-    <div class="row g-3">
-      <div class="col-12 col-lg-3">
-        <div class="card h-100">
-          <div class="card-header">Filtros</div>
-          <div class="card-body">
-            <form method="get" th:action="@{${rutaReporte}}">
-              <div class="mb-3" th:if="${verFiltroCliente}">
+    <div class="card mb-4 panel-filtros">
+      <div class="card-body">
+        <form method="get" th:action="@{${rutaReporte}}" class="row g-3 align-items-end">
+              <div class="col-12 col-sm-6 col-lg-3" th:if="${verFiltroCliente}">
                 <label class="form-label" for="idClienteFiltro">Cliente</label>
                 <select class="form-select" id="idClienteFiltro" name="idCliente">
                   <option value="" th:selected="${filtros.idCliente == null}">Todos</option>
@@ -25,7 +22,7 @@
                           th:selected="${c.idCliente == filtros.idCliente}">Cliente</option>
                 </select>
               </div>
-              <div class="mb-3" th:if="${verFiltroOperario}">
+              <div class="col-12 col-sm-6 col-lg-3" th:if="${verFiltroOperario}">
                 <label class="form-label" for="idOperarioFiltro">Operario</label>
                 <select class="form-select" id="idOperarioFiltro" name="idOperario">
                   <option value="" th:selected="${filtros.idOperario == null}">Todos</option>
@@ -34,7 +31,7 @@
                           th:selected="${o.idOperario == filtros.idOperario}">OP-001</option>
                 </select>
               </div>
-              <div class="mb-3" th:if="${verFiltroMaquina}">
+              <div class="col-12 col-sm-6 col-lg-3" th:if="${verFiltroMaquina}">
                 <label class="form-label" for="idMaquinaFiltro">Maquina</label>
                 <select class="form-select" id="idMaquinaFiltro" name="idMaquina">
                   <option value="" th:selected="${filtros.idMaquina == null}">Todas</option>
@@ -43,47 +40,34 @@
                           th:selected="${m.idMaquina == filtros.idMaquina}">TC-001</option>
                 </select>
               </div>
-              <div class="mb-3" th:if="${verFiltroFechas}">
+              <div class="col-6 col-sm-3 col-lg-2" th:if="${verFiltroFechas}">
                 <label class="form-label" for="desdeFiltro">Desde</label>
                 <input type="date" class="form-control" id="desdeFiltro" name="desde"
                        th:value="${filtros.fechaDesde}">
               </div>
-              <div class="mb-3" th:if="${verFiltroFechas}">
+              <div class="col-6 col-sm-3 col-lg-2" th:if="${verFiltroFechas}">
                 <label class="form-label" for="hastaFiltro">Hasta</label>
                 <input type="date" class="form-control" id="hastaFiltro" name="hasta"
                        th:value="${filtros.fechaHasta}">
               </div>
-              <div class="alert alert-secondary py-2 small"
+              <div class="col-12 alert alert-secondary py-2 small mb-0"
                    th:if="${!verFiltroCliente and !verFiltroOperario and !verFiltroMaquina and !verFiltroFechas}">
                 Este reporte no admite filtros.
               </div>
-              <button type="submit" class="btn btn-primary w-100">Generar Reporte</button>
-              <a class="btn btn-link btn-sm w-100 mt-1" th:href="@{${rutaReporte}}"
-                 th:if="${filtros.hayFiltros()}">Limpiar filtros</a>
-            </form>
-
-            <hr>
-            <p class="small text-muted mb-2">Exportar el resultado</p>
-            <div class="btn-group btn-group-sm w-100">
-              <a class="btn btn-outline-secondary" th:href="${urlExportarPdf}">PDF</a>
-              <a class="btn btn-outline-secondary" th:href="${urlExportarExcel}">Excel</a>
-            </div>
-            <p class="small text-muted mt-2 mb-0" th:if="${!filtros.hayFiltros()}">
-              Sin filtros: se exporta el reporte completo.
-            </p>
-            <p class="small text-muted mt-2 mb-0" th:if="${filtros.hayFiltros()}">
-              La exportacion conserva los filtros aplicados.
-            </p>
-          </div>
-        </div>
+              <div class="col-12 col-lg d-flex justify-content-lg-end gap-2 flex-wrap">
+                <a class="btn btn-link btn-sm" th:href="@{${rutaReporte}}"
+                   th:if="${filtros.hayFiltros()}">Limpiar</a>
+                <button type="submit" class="btn btn-primary">Generar reporte</button>
+                <a class="btn btn-outline-secondary" th:href="${urlExportarPdf}">PDF</a>
+                <a class="btn btn-outline-secondary" th:href="${urlExportarExcel}">Excel</a>
+              </div>
+        </form>
       </div>
+    </div>
 
-      <div class="col-12 col-lg-9">
-        <div class="card mb-3" th:if="${indicadores != null and !indicadores.isEmpty()}">
-          <div class="card-header">Tablero de control</div>
-          <div class="card-body">
-            <div class="row g-2">
-              <div class="col-6 col-md-4 col-xl-2" th:each="k : ${indicadores}">
+        <div class="mb-4" th:if="${indicadores != null and !indicadores.isEmpty()}">
+            <div class="row g-0">
+              <div class="col-6 col-md" th:each="k : ${indicadores}">
                 <div class="tarjeta-kpi">
                   <p class="kpi-titulo" th:text="${k.titulo}">Indicador</p>
                   <p class="kpi-valor" th:text="${k.valor}">0</p>
@@ -91,7 +75,6 @@
                 </div>
               </div>
             </div>
-          </div>
         </div>
 
         <div class="card" th:if="${columnas != null}">
@@ -116,8 +99,6 @@
             </table>
           </div>
         </div>
-      </div>
-    </div>
   </div>
 </div>
 

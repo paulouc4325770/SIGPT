@@ -1,0 +1,12 @@
+flowchart TB
+  C["cliente1 : Cliente<br/>idCliente = 1<br/>razonSocial = Textil Ejemplo"]
+  P["pedido1 : Pedido<br/>idPedido = 101<br/>idCliente = 1<br/>metros = 1000<br/>estado = EN_PRODUCCION"]
+  F["ficha1 : FichaTecnica<br/>idPedido = 101<br/>tipoHilado = ALGODON<br/>toleranciaColor = 2.00"]
+  Q["cotizacion1 : Cotizacion<br/>idCotizacion = 201<br/>idPedido = 101<br/>montoTotal = 10000 USD"]
+  A["adelanto1 : Adelanto<br/>idCotizacion = 201<br/>monto = 4000<br/>verificado = true"]
+  O["orden1 : OrdenProduccion<br/>idPedido = 101<br/>metrosTotales = 1000<br/>estado = EN_PRODUCCION"]
+  C ---|solicita| P
+  P ---|ficha dependiente| F
+  P ---|cotizacion| Q
+  Q ---|40 por ciento verificado| A
+  P ---|habilita| O

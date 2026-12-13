@@ -1,5 +1,5 @@
 graph TB
-    subgraph PLANTA["PLANTA TEXTIL — LAN cerrada (intranet)"]
+    subgraph PLANTA["DESPLIEGUE OBJETIVO - no acreditado como instalado"]
         subgraph SALA["Sala tecnica"]
             SRVAPP["<b>Servidor de aplicacion</b><br/>Linux Ubuntu Server LTS<br/>SIGPT 1.0.0 (un solo .jar)<br/>Tomcat embebido :8080"]
             SRVBD["<b>Servidor de base de datos</b><br/>Linux Ubuntu Server LTS<br/>MySQL 8.0.46 (InnoDB, utf8mb4)<br/>:3306"]
@@ -25,7 +25,7 @@ graph TB
         PRV["Proveedor<br/>(navegador)"]
     end
 
-    RESP["Respaldo externo<br/>copia diaria de BD y configuracion<br/>(RC7)"]
+    RESP["Respaldo externo propuesto<br/>copia diaria + restauracion por validar<br/>(RC7)"]
 
     PCJ -->|HTTP| SRVAPP
     PCL -->|HTTP| SRVAPP
@@ -38,6 +38,8 @@ graph TB
     PRV -.->|VPN| SRVAPP
 
     SRVAPP -->|JDBC :3306| SRVBD
+    TLS["Pendiente: HTTPS/TLS y certificados<br/>El entorno local usa HTTP"]
+    TLS -.requisito para produccion.-> SRVAPP
     SRVAPP --- UPS
     SRVBD --- UPS
     SRVBD -.->|copia diaria| RESP

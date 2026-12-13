@@ -83,8 +83,7 @@ public class InsumoLN {
         insumo.setIdProveedor(formulario.getIdProveedor());
         insumo.setNombre(formulario.getNombre());
         insumo.setTipo(formulario.getTipo());
-        insumo.setUnidadMedida(formulario.getUnidadMedida() == null ? "KG"
-                : formulario.getUnidadMedida());
+        insumo.setUnidadMedida(unidadParaTipo(formulario.getTipo()));
         insumo.setStockMinimo(formulario.getStockMinimo() == null ? BigDecimal.ZERO
                 : formulario.getStockMinimo());
         insumo.setStockActual(BigDecimal.ZERO);
@@ -103,6 +102,7 @@ public class InsumoLN {
 
     /** Actualiza los datos de un insumo (incluida su MSDS). */
     public void actualizar(Insumo insumo, String codUsuario) {
+        insumo.setUnidadMedida(unidadParaTipo(insumo.getTipo()));
         if (TIPOS_CON_MSDS.contains(insumo.getTipo())
                 && (insumo.getRutaMsds() == null || insumo.getRutaMsds().isBlank())) {
             throw new ReglaNegocioException("Todo insumo " + insumo.getTipo()
@@ -132,6 +132,16 @@ public class InsumoLN {
             throw new ReglaNegocioException("El tipo " + formulario.getTipo()
                     + " no es valido. Use FIBRA, TINTE, QUIMICO o CAJA.");
         }
+    }
+
+    /** Unidad canónica de cada tipo; no se confía en el valor enviado por el navegador. */
+    private String unidadParaTipo(String tipo) {
+        return switch (tipo == null ? "" : tipo) {
+            case "FIBRA", "TINTE" -> "KG";
+            case "QUIMICO" -> "L";
+            case "CAJA" -> "U";
+            default -> throw new ReglaNegocioException("El tipo de insumo no tiene una unidad válida.");
+        };
     }
 
     /** Optional del insumo, para uso interno. */

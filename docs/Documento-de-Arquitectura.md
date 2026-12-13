@@ -2,7 +2,7 @@
 
 **Sistema:** Sistema Integral de Gestión de Producción Textil (SIGPT)
 **Empresa:** Textiles Andinos S.A.C. (UNMSM – FISI)
-**Versión:** 1.2 — decisiones D‑P1 a D‑P7 resueltas; stack fijo en Spring Boot 3.5.16 (CHG‑01 anulado); sección 14 con el plan de entregables a 3 semanas (12/11/2026)
+**Versión:** 1.3 — alineación documental con código, informes de pruebas y temario del curso (13/12/2026)
 **Curso:** Diseño de Software / Ingeniería de Software
 **Equipo:** Grupo N.º 4 — Aguirre Ircash L. E. · Arizaga Paez J. R. F. · Ccapcha Espinoza B. R. · Ushiñahua Castañeda P. C. · Ventura Enciso A. J.
 
@@ -15,11 +15,13 @@
 | F1 | `G4 - Modelo de Negocio - Textiles Andinos S.A.C.pdf` (83 pág.) | Perfil del proyecto (p.5–11), Visión (p.12–28), 3 Casos de Uso del Negocio (p.29–55), Especificación de Requerimientos v1.0 (p.56–83) |
 | F2 | `G4 - SIGPT - Especificacion_de_Requerimientos_Semana15.pdf` (40 pág.) | Especificación funcional y no funcional con wireframes de pantalla |
 | F3 | `Proyecto para crear Menus y Seguridad capas.pdf` (77 pág.) | Laboratorio del curso (.NET): estructura n-capas, menú dinámico, seguridad |
-| F4 | `SIGPT_Decisiones_de_Diseno.md` | Decisiones D1–D10 ya argumentadas; este documento las consolida y las amplía |
+| F4 | `docs/Decisiones-de-Diseno.md` | Decisiones D1–D10 contrastadas con el código; el archivo de la carpeta superior es antecedente histórico |
 
 **Criterio rector:** cuando F1 y F2 difieren, prima F1 (documento final del curso, más completo). Las diferencias están registradas en §12.
 
 **Abreviaturas:** RD = Requisito de Dominio · RC = Requisito de Calidad · RNF = lista simple de RNF (F2) · EF = Especificación Funcional · CUN = Caso de Uso del Negocio · LN = Lógica de Negocio.
+
+**Estado de la evidencia (v1.3):** revisión estática de `src/`, `pom.xml`, `.github/workflows/ci.yml` y los 19 informes `target/surefire-reports/TEST-*.xml`: **148 casos, 0 fallos, 0 errores y 0 omitidos**. Son resultados conservados de una ejecución previa, no una nueva ejecución ni una medida de cobertura porcentual. El temario completo son los **24 documentos** de `../Diseno de software/`; su correspondencia, las especificaciones de casos de uso y el backlog reconstruido están en `Complemento-Academico.md`, incorporado al Word como Anexo E. Se distinguen implementación observada, diseño propuesto y validación pendiente; no se atribuyen retrospectivamente reuniones, aprobaciones ni pruebas con usuarios.
 
 ---
 
@@ -35,8 +37,8 @@
 | D6 | Lógica de negocio | Clases LN como fachada de cada módulo; ahí viven las reglas RD1–RD8 |
 | D7 | Acceso a datos | Clases DAO con JDBC y SQL parametrizado, detrás de interfaces |
 | D8 | Seguridad | Login propio por sesión; menú y permisos por perfil leídos de la BD |
-| D9 | Patrones | Fachada, Template Method, Estrategia, Factoría, Adapter, Singleton; State y Observer como segunda prioridad |
-| D10 | Proceso | Scrum con sprints de 2 semanas; documento de arquitectura con vistas 4+1 |
+| D9 | Patrones | Fachada, Template Method, Strategy, Bridge, fábricas/registro, singleton de Spring y State; notificación desacoplada por interfaz, no un Adapter GoF completo |
+| D10 | Proceso | RDS2 propone Scrum de 2 semanas; el plan local se divide en 3 entregables semanales. No hay actas que acrediten ceremonias; vistas 4+1 para documentar el diseño |
 
 ---
 
@@ -61,6 +63,8 @@
 
 ### 2.2 Matriz de accesos por perfil (Anexo 2, F1 p.83 / F2 p.40)
 
+Matriz de referencia de los documentos base, **no resultado de una auditoría de permisos efectivos**. El menú se carga de `perfil_opcion`; Gerencia consulta reportes, el cliente consulta estado y el proveedor tiene opciones RFQ/OC. La autorización por acción/registro requiere revisión y no se infiere de esta tabla.
+
 | Funcionalidad | J.Prod | J.Logíst | Superv | Operario | Almacén | Cliente | Proveedor | Gerencia |
 |---|---|---|---|---|---|---|---|---|
 | Iniciar Sesión | X | X | X | X | X | X | X | X |
@@ -75,6 +79,8 @@
 > **Decisión D‑P1 (resuelta):** el acceso a reportes queda en **Jefe de Producción y Gerencia General**, que es lo que nombra EF‑1001‑8. El tercer "X" de la Matriz de Accesos del Anexo 2 (F1 p.83 / F2 p.40) se interpreta como un error del documento base y se corrige con **CHG‑04** (§12.1). Semilla correspondiente: `perfil_opcion` sin la opción de reportes para el Supervisor de Tareas.
 
 ### 2.3 Reglas de dominio (RD1–RD8) con criterio de aceptación
+
+Estos son criterios de los requisitos, no una declaración de cumplimiento. La evidencia y los límites de implementación se detallan en §10.1 (especialmente RD3, RD6 y RD8).
 
 | Código | Regla | Prioridad | Criterio de aceptación |
 |---|---|---|---|
@@ -145,10 +151,10 @@ Proceso de 6 etapas con código `CHG-NNNN`: Identificación → Evaluación (cos
 | Capa | Puede ver | NO puede ver |
 |------|-----------|--------------|
 | presentacion | negocio, entidades, utiles, utilesweb | **datos** |
-| negocio | **interfaces** DAO, entidades, utiles | implementación concreta de DAO |
+| negocio | interfaces DAO, entidades, utiles; excepción actual: `AuditoriaHelper` concreto | implementaciones concretas de DAO de entidad |
 | datos | entidades, utiles | negocio, presentacion |
-| entidades | utiles | cualquier otra capa |
-| utiles | — | todo |
+| entidades | Java y tipos del dominio | negocio, datos y presentación |
+| utiles | Java, bibliotecas y entidades para documentos/notificación | negocio, datos y presentación |
 | utilesweb | entidades, negocio, utiles | datos |
 
 > La prohibición de `presentacion → datos` es más estricta que el laboratorio (F3 p.5, donde la capa web sí veía AccesoDatos). Se aplica porque ninguna pantalla debe saltarse una regla de negocio; además es lo que exige D6 y RC5 (modularidad).
@@ -163,7 +169,7 @@ Proceso de 6 etapas con código `CHG-NNNN`: Identificación → Evaluación (cos
 | planta | EF‑1001‑6, EF‑1001‑7 | Gestión de Tareas de Operarios |
 | reportes | EF‑1001‑8 | Transversal (solo lectura) |
 
-**Regla de comunicación:** un módulo usa a otro **solo a través de la clase LN** del otro (p. ej. `planta` pregunta a `pedidos` por las órdenes "En Producción"). Nunca se tocan tablas ni DAOs ajenos. Esto da independencia funcional (Semana 1) y permite trabajar un módulo en paralelo.
+**Comunicación observada:** se conserva la separación presentación → negocio → datos. La independencia entre módulos es parcial: `AsignacionLN`, `AvanceLN` y `CalidadLN` inyectan DAO de pedidos, y los cálculos de reportes consultan DAO de varios módulos. `PedidoLN` también usa `CapacidadProduccionLN`. La comunicación exclusivamente LN → LN es una meta de desacoplamiento, **no una restricción cumplida por todo el código**. Además, las LN usan el componente concreto `datos.comun.AuditoriaHelper`.
 
 ### 3.3 Estructura de paquetes (proyección Java)
 
@@ -181,16 +187,16 @@ com.textilesandinos.sigpt
 │   ├── pedidos        PedidoLN, ClienteLN
 │   ├── abastecimiento ProveedorLN, InsumoLN, KardexLN
 │   ├── planta        AsignacionLN, AvanceLN, CalidadLN
-│   ├── reportes      ReporteGerencialLN, FabricaReportes, formato/*
+│   ├── reportes      ReporteLN, ReporteBase, FabricaReportes, calculo/*, formato/*
 │   └── comun          ParametrosNegocio (Singleton con las reglas)
 ├── datos
 │   ├── comun          DaoBase, ExcepcionDatos, Mapeador, ParametroSql,
 │   │                  ParametroDAO(+Impl), AuditoriaHelper
 │   ├── seguridad      UsuarioDAO, PerfilDAO, OpcionDAO, RegistroAuditoriaDAO (+Impl)
-│   ├── pedidos        PedidoDAO, ClienteDAO, FichaTecnicaDAO, CotizacionDAO,
+│   ├── pedidos        PedidoDAO (incluye ficha técnica), ClienteDAO, CotizacionDAO,
 │   │                  AdelantoDAO, OrdenProduccionDAO
 │   ├── abastecimiento ProveedorDAO, InsumoDAO, SolicitudCotizacionDAO,
-│   │                  CotizacionProveedorDAO, OrdenCompraDAO, KardexDAO
+│   │                  CotizacionProveedorDAO, OrdenCompraDAO, MovimientoKardexDAO
 │   ├── planta        OperarioDAO, MaquinaDAO, TurnoDAO, AsignacionDAO,
 │   │                  RegistroAvanceDAO, LoteDAO, InspeccionCalidadDAO, IncidenciaDAO
 │   └── reportes      ReporteDAO
@@ -205,9 +211,9 @@ com.textilesandinos.sigpt
 │   └── comun         Parametro, TipoCambio
 ├── utiles
 │   ├── seguridad     HashHelper (PBKDF2-HMAC-SHA256, 210 000 iteraciones)
-│   ├── log           LogHelper
-│   ├── correo        INotificador + adaptador de la libreria de correo
-│   └── exportacion   FormatoPdf, FormatoExcel
+│   ├── notificacion  NotificadorOrdenCompra, NotificadorArchivo (salida local, no SMTP)
+│   ├── documento     GeneradorOrdenCompraPdf (OpenPDF)
+│   └── exportacion   ExportadorTabla (CSV y Excel HTML)
 └── utilesweb
     ├── sesion        SesionUsuario (atributos de sesion)
     ├── permisos      InterceptorPermisos, MenuHelper
@@ -239,13 +245,13 @@ graph TB
     NP[PedidoLN / ClienteLN]
     NA[InsumoLN / KardexLN]
     NL[AsignacionLN / AvanceLN]
-    NR[ReporteGerencial]
+    NR[ReporteLN / ReporteBase]
   end
   subgraph DA["01 BackEnd · datos"]
     DS[UsuarioDAO / OpcionDAO]
     DP[PedidoDAO / ClienteDAO]
-    DAI[InsumoDAO / KardexDAO]
-    DL[AsignacionDAO / AvanceDAO]
+    DAI[InsumoDAO / MovimientoKardexDAO]
+    DL[AsignacionDAO / RegistroAvanceDAO]
     DR[ReporteDAO]
   end
   TR["03 Transversal<br/>entidades · utiles · utilesweb"]
@@ -262,6 +268,10 @@ graph TB
   NA --> DAI
   NL --> DL
   NR --> DR
+  NL -.DAO de pedidos.-> DP
+  NR -.DAO de otros modulos.-> DP
+  NR -.consulta planta.-> DL
+  NR -.consulta abastecimiento.-> DAI
 
   DS --> DB
   DP --> DB
@@ -273,7 +283,7 @@ graph TB
   TR -.visible.-> BE
 ```
 
-> Las flechas dentro de cada nivel son **opciones de menú**, no dependencias de código: los módulos de un mismo nivel no se conocen entre sí; la comunicación entre módulos de negocio se hace de LN a LN (p. ej. `planta` → `PedidoLN.consultarOrdenesEnProduccion()`), nunca por tablas ni DAOs ajenos.
+> Las flechas representan dependencias lógicas resumidas, no opciones de menú. Las dependencias cruzadas de negocio hacia DAO de otros módulos se declaran en §3.2; el esquema no pretende enumerar todos los imports.
 
 ### 3.5 Diagrama de clases por módulo (resumen)
 
@@ -288,9 +298,9 @@ classDiagram
     +String nombres
     +String area
     +Integer idPerfil
-    +Integer intentosFallidos
+    +int intentosFallidos
     +LocalDateTime bloqueadoHasta
-    +Boolean estado
+    +boolean estado
   }
   class Perfil {
     +Integer idPerfil
@@ -302,7 +312,7 @@ classDiagram
     +String nombreOpcion
     +String urlOpcion
     +String rutaImagen
-    +Integer nroOrden
+    +int nroOrden
     +Integer idOpcionRef
   }
   class RegistroAuditoria {
@@ -338,9 +348,10 @@ classDiagram
     +Integer idPedido
     +String codPedido
     +Integer idCliente
-    +Decimal metros
+    +BigDecimal metros
     +LocalDate fechaEntrega
-    +EstadoPedido estado
+    +String estado
+    +BigDecimal metrosConsolidados
   }
   class FichaTecnica {
     +Integer idFicha
@@ -364,8 +375,8 @@ classDiagram
     +Integer idAdelanto
     +Integer idCotizacion
     +BigDecimal monto
-    +LocalDate fechaRegistro
-    +Boolean verificado
+    +LocalDate fechaAdelanto
+    +boolean verificado
     +String referencia
   }
   class OrdenProduccion {
@@ -374,8 +385,8 @@ classDiagram
     +Integer idPedido
     +BigDecimal metrosTotales
     +BigDecimal metrosConsolidados
-    +Decimal horasMaquinaPrevistas
-    +Decimal horasHombrePrevistas
+    +BigDecimal horasMaquinaPrevistas
+    +BigDecimal horasHombrePrevistas
     +String estado
   }
   Cliente "1" --> "*" Pedido : requiere
@@ -419,7 +430,7 @@ classDiagram
     +String estado
   }
   class CotizacionProveedor {
-    +Integer idCotizacion
+    +Integer idCotizacionProveedor
     +Integer idSolicitud
     +Integer idProveedor
     +BigDecimal precioUnitario
@@ -481,14 +492,14 @@ classDiagram
     +String tipo
     +String estado
     +BigDecimal velocidadTeoricaMtsHora
-    +Decimal horasPorTurno
+    +BigDecimal horasPorTurno
   }
   class Turno {
     +Integer idTurno
     +String codigo
     +LocalTime horaInicio
     +LocalTime horaFin
-    +Decimal horas
+    +BigDecimal horas
   }
   class Asignacion {
     +Integer idAsignacion
@@ -553,8 +564,8 @@ classDiagram
 | `Usuario` **no es** `Operario` | Usuario = cuenta de acceso; Operario = recurso de planta. Se asocian, no se heredan |
 | Los **perfiles son datos**, no subclases | Los 8 perfiles se diferencian por opciones de menú (tabla), no por comportamiento. Evita herencia que incumpla LSP y permite crear un perfil sin tocar código |
 | `Maquina` con atributo `tipo` (telar/teñidora/urdidora) y `estado` | Sin subclases mientras no tengan comportamiento distinto |
-| `Turno`, `estado de máquina`, `resultado de calidad` son **enumeraciones** | Los valores están fijados en los requisitos |
-| `Lote` es una tabla puente con `LoteInsumo` | Un lote consume N movimientos de Kardex; hace falta la traza de RD6 (origen de la materia prima) |
+| `Turno` es una entidad de catálogo; estados de máquina y resultados de calidad se almacenan como `String` | No son enumeraciones Java. `FiltroReporte` sí es un enum; `EstadoPedido` es una interfaz de comportamiento |
+| `Lote` tiene una relación N:M con movimientos mediante `lote_insumo` | La tabla y `LoteInsumoDAO` existen; el registro operativo de esa relación y un reporte integral de trazabilidad no se acreditan en esta revisión |
 | `Pedido` tiene `metrosConsolidados` y `OrdenProduccion` tiene `metrosConsolidados` | El wireframe (F2 p.25) exige mostrar "Consolidado conforme" y el porcentaje de avance |
 | `Insumo.stockActual` es columna mantenida por transacción, no vista | La alerta de stock mínimo (R‑Stock) debe dispararse en el mismo commit que el movimiento de Kardex |
 
@@ -569,16 +580,14 @@ stateDiagram-v2
   [*] --> Registrado : EF-1001-3 paso 5 (metraje >= 1000 m)
   Registrado --> Cotizado : se emite cotización (plazo de vigencia 15 días)
   Cotizado --> EnProduccion : adelanto verificado >= 40 % (RD2)
-  Cotizado --> Anulado : expires la cotización (15 días)
-  Cotizado --> Anulado : el cliente no acepta
-  EnProduccion --> Terminado : 100 % de avance + calidad conforme (RD7/RD8)
-  Terminado --> Anulado : el cliente cancela antes del despacho
-  Registrado --> Anulado : pedido inviable y el cliente no acepta fecha diferida
+  Cotizado --> Anulado : anulación solicitada y validada por State
+  EnProduccion --> Terminado : consolidado conforme >= 100 % (CalidadLN)
+  Registrado --> Anulado : anulación solicitada antes de producción
   Anulado --> [*]
   Terminado --> [*]
 ```
 
-> **Decisión D‑P4 (resuelta):** el despacho y la exportación **quedan fuera del alcance de esta fase**, por lo que la transición `Terminado → Despachado` **no se implementa** y el ciclo de vida del pedido cierra en **Terminado**. La enumeración `EstadoPedido` conserva el valor `DESPACHADO` solo para lectura de datos históricos importados; el paso queda documentado en §11 y §12.2 (inconsistencia 8).
+> **D‑P4 / CHG‑05:** despacho y exportación física quedan fuera de alcance. Hay cinco clases concretas de estado; `EstadoPedido` es una interfaz, no un enum ni un atributo de `Pedido`. `Pedido.estado` es `String` y `FabricaEstadoPedido` resuelve el comportamiento. `Terminado` y `Anulado` no permiten transiciones salientes. El vencimiento se marca en la cotización al listar o registrar adelantos; no se encontró una tarea diaria que anule automáticamente el pedido.
 
 **Transiciones permitidas (implementadas con el patrón State):**
 
@@ -587,86 +596,27 @@ stateDiagram-v2
 | (nuevo) | Registrado | metros ≥ 1 000 | RD1 |
 | Registrado | Cotizado | cotización emitida | — |
 | Cotizado | En Producción | adelanto verificado ≥ 40 % del valor pactado | RD2 |
-| Cotizado | Anulado | fecha de vigencia vencida | — |
-| En Producción | Terminado | avance = 100 % y calidad conforme | RD7, RD8 |
+| Registrado / Cotizado | Anulado | solicitud de anulación aceptada por State | — |
+| En Producción | Terminado | consolidado conforme ≥ 100 % | RD7; parte de RD8 dentro del alcance |
 | Terminado | — | **sin transición**: el despacho está fuera de alcance | — |
 
 ### 4.2 Secuencia: Registrar Pedido (EF‑1001‑3)
 
-```mermaid
-sequenceDiagram
-  actor JP as Jefe de Producción
-  participant V as Vista Bandeja Pedidos
-  participant C as PedidoController
-  participant LN as PedidoLN
-  participant P as ParametrosNegocio
-  participant DAO as PedidoDAO / ClienteDAO / FichaTecnicaDAO
-  participant DB as MySQL
+![Secuencia: registro del pedido](diagramas/07-secuencia-registrar-pedido.png)
 
-  JP->>V: "Nuevo Pedido"
-  V->>C: GET /pedidos/nuevo
-  C->>LN: listarClientes()
-  LN->>DAO: listar()
-  DAO->>DB: SELECT
-  C-->>V: formulario (clientes, ficha técnica)
-  JP->>C: POST /pedidos (datos de ficha técnica)
-  C->>LN: registrar(dto)
-  LN->>P: get("PEDIDO_MINIMO_METROS")
-  LN->>LN: validar metros >= 1000 (RD1)
-  LN->>LN: evaluarViabilidad(fechaEntrega) : máquinas + tintorería + mano de obra
-  LN->>DAO: guardarPedido + guardarFichaTecnica (transacción)
-  DAO->>DB: INSERT
-  LN->>DAO: registrarAuditoria("pedidos","registrar",codPedido)
-  LN-->>C: codPedido
-  C-->>JP: "Pedido registrado" (estado = Registrado)
-```
+Fuente editable: `diagramas/07-secuencia-registrar-pedido.mmd`. La presentación obtiene clientes mediante `ClienteLN.listar`; el POST real es `/pedidos/nuevo/guardar`. `PedidoLN.registrar` valida y usa `CapacidadProduccionLN.esViable`, luego `PedidoDAO.insertarConFicha`. Pedido/ficha comparten transacción local; `AuditoriaHelper.registrar` es una llamada separada. Un rechazo conserva el formulario y su mensaje.
 
 ### 4.3 Secuencia: Asignar Operarios y Maquinaria (EF‑1001‑6)
 
-```mermaid
-sequenceDiagram
-  actor SUP as Supervisor de Tareas
-  participant C as AsignacionController
-  participant LN as AsignacionLN
-  participant P as ParametrosNegocio
-  participant DAO as AsignacionDAO / MaquinaDAO / OperarioDAO
+![Secuencia: asignación de operarios](diagramas/08-secuencia-asignar-operarios.png)
 
-  SUP->>C: Selecciona OP "En Producción"
-  C->>LN: listarOrdenesEnProduccion()
-  C->>LN: listarMaquinasPorEstado() / listarOperariosPorTurno()
-  SUP->>C: asigna operario + máquina + turno + meta de metros
-  C->>LN: registrar(dto)
-  LN->>DAO: consultarTurnosDelOperario(operario, fecha)
-  LN->>P: get("JORNADA_MAXIMA_HORAS") = 16
-  LN->>LN: validar horas acumuladas < 16 (RD3) -> si no, bloquea y explica
-  LN->>DAO: consultarEstadoMaquina(maquina)
-  LN->>LN: si ocupada/mantenimiento -> sugiere máquina de back-up
-  LN->>DAO: insertarAsignacion (transacción)
-  LN-->>C: cronograma diario de labores
-```
+Fuente editable: `diagramas/08-secuencia-asignar-operarios.mmd`. `AsignacionLN.asignar` consulta orden/recursos, valida turno ocupado y suma `horasAsignadas` por fecha frente al parámetro. Rechaza total > 16 h, no total = 16 h. Inserción, estado de máquina y auditoría son llamadas separadas. No hay selección automática de máquina de respaldo ni control acreditado de continuidad entre fechas.
 
 ### 4.4 Secuencia: Registrar Avance y Control de Calidad (EF‑1001‑7)
 
-```mermaid
-sequenceDiagram
-  actor OP as Operario
-  actor SUP as Supervisor
-  participant C as AvanceController
-  participant LN as AvanceLN
-  participant QC as CalidadLN
-  participant DAO as RegistroAvanceDAO / LoteDAO / InspeccionDAO
+![Secuencia: avance y calidad](diagramas/09-secuencia-registrar-avance.png)
 
-  OP->>C: registra metros en terminal táctil
-  C->>LN: registrar(dto)
-  LN->>DAO: obtenerMetaYVelocidadTeorica(asignacion)
-  LN->>LN: varianza = (avance - teórico) / teórico -> si < -15 % alerta (R-Varianza)
-  LN->>DAO: insertarRegistroAvance
-  SUP->>C: inspecciona lote
-  C->>QC: registrarInspeccion(lote, varianzaColor, tolerancia)
-  QC->>QC: si varianzaColor > tolerancia de ficha técnica -> no aprueba (RD7)
-  QC->>DAO: insertarInspeccion + actualizar lote + consolidar metros (transacción)
-  QC->>DAO: si progreso = 100 % -> habilitar Parte Diario y Cierre de Lote
-```
+Fuente editable: `diagramas/09-secuencia-registrar-avance.mmd`. Intervienen `AvanceController` y `CalidadController`, no un único controlador para todo. `AvanceLN.registrar` calcula varianza y crea lote pendiente; `CalidadLN.inspeccionar` consulta tolerancia, persiste inspección y marca merma o consolida metros. Con consolidado ≥ 100 % termina orden/pedido y habilita parte diario. Las escrituras/auditoría no comparten transacción global acreditada.
 
 ### 4.5 Reglas de negocio y dónde viven (D6)
 
@@ -675,22 +625,22 @@ Todas en la capa de negocio. La pantalla solo adelanta la validación para dar r
 | Regla | Clase responsable | Comportamiento |
 |-------|-------------------|----------------|
 | RD1 mínimo 1 000 m | `PedidoLN.registrar` | No guarda y avisa |
-| RD2 adelanto ≥ 40 % | `PedidoLN.cotizar` / transición a En Producción | Sin adelanto verificado no hay orden interna |
-| Cotización vence (15 días) | `PedidoLN.revisarVencimientos` (tarea diaria) | El pedido no avanza |
-| Viabilidad del pedido | `PedidoLN.evaluarViabilidad` | Notifica y propone fecha diferida |
-| RD3 máx. 16 h seguidas | `AsignacionLN.registrar` | Bloquea la asignación y dice por qué |
-| Máquina ocupada / mantenimiento | `AsignacionLN.registrar` | Rechaza y sugiere la de respaldo |
+| RD2 adelanto ≥ 40 % | `CotizacionLN.registrarAdelanto` | Suma adelantos verificados y emite la orden cuando corresponde |
+| Cotización vence (15 días) | `CotizacionLN.listarCotizaciones` / `registrarAdelanto` | Marca cotización vencida y rechaza adelanto tardío; sin tarea diaria de anulación |
+| Viabilidad del pedido | `PedidoLN.registrar` → `CapacidadProduccionLN.esViable` | Rechaza pedidos sobre la capacidad teórica de telares del período; no planifica tintorería ni propone fecha automáticamente |
+| RD3 máx. 16 h seguidas | `AsignacionLN.asignar` | Suma horas por operario y fecha; control parcial de continuidad entre días |
+| Máquina ocupada / mantenimiento | `AsignacionLN.asignar` | Rechaza y pide seleccionar otra máquina; sin estrategia automática de respaldo |
 | R‑Varianza > 15 % (avance) | `AvanceLN.registrar` | Genera alerta, no bloquea |
-| RD4 varianza > 15 % (consumo) | `KardexLN.registrarSalida` | Alerta al Jefe de Producción |
-| R‑Merma: lote no conforme | `CalidadLN.registrarInspeccion` | Lote queda como Merma; el progreso no sube |
-| RD7 varianza de color | `CalidadLN.registrarInspeccion` | No aprueba si excede la tolerancia de la ficha técnica |
+| RD4 varianza > 15 % (consumo) | `KardexLN.varianzaConsumo` / `alertaVarianzaConsumo` | Calcula alerta al consultar; sin Observer ni envío automático acreditado |
+| R‑Merma: lote no conforme | `CalidadLN.inspeccionar` | Lote queda como Merma; el progreso no sube |
+| RD7 varianza de color | `CalidadLN.inspeccionar` | No aprueba si excede la tolerancia de la ficha técnica |
 | RD5 / R‑MSDS | `InsumoLN.registrar` | No registra sin el archivo |
-| R‑Stock mínimo | `KardexLN.registrarMovimiento` | Alerta visual |
+| R‑Stock mínimo | `InsumoLN.alertasStockMinimo` | Consulta de insumos bajo mínimo y aviso visual |
 | 3 intentos fallidos, sesión 15 min | `SeguridadLN` / filtro web | Bloqueo temporal, cierre por inactividad |
-| Matriz costo-beneficio-tiempo (selección de proveedor) | `ProveedorLN.seleccionar` | Ordena y justifica la adjudicación |
-| RC8 auditoría | Un solo punto en la capa de datos (`AuditoriaHelper`) | Columnas de auditoría + tabla histórica |
+| Matriz costo-beneficio-tiempo | `CotizacionProveedorLN.adjudicar` | Puntúa precio (60), plazo (25) y certificaciones (15); pesos escritos en código |
+| RC8 auditoría | LN → `AuditoriaHelper.registrar` | Traza de operaciones; la llamada usa una conexión separada, no garantiza atomicidad con todos los cambios |
 
-> Los números (1 000, 40, 15, 16, 99,5 %, 3 intentos, 15 min) **no se escriben en el código**: viven en la tabla `parametro` y se cargan una vez en `ParametrosNegocio` (Singleton, D9).
+> Los umbrales principales se cargan desde `parametro` mediante `ParametrosNegocio`. La carga es al arranque: cambiar la BD exige reiniciar o invocar la recarga, no solo editar la tabla. Hay constantes adicionales en código: sesión de 15 minutos, tres turnos por jornada, valores por defecto y pesos de adjudicación. El 99,5 % es un objetivo, no disponibilidad medida.
 
 ---
 
@@ -698,11 +648,11 @@ Todas en la capa de negocio. La pantalla solo adelanta la validación para dar r
 
 ### 5.1 Modelo entidad-relación
 
-> **Implementado en 35 tablas** (`src/main/resources/db/schema.sql`): 47 claves foráneas, 22 restricciones CHECK y 101 índices. El script es idempotente (`DROP TABLE IF EXISTS` en orden inverso) y se aplica sin error sobre una base MySQL 8.0 vacía.
+> `schema.sql` define **35 tablas**. Los conteos históricos de FK/CHECK/índices se mantienen en §14 como registro del equipo, no medición de esta actualización. **El script es destructivo:** elimina/recrea tablas; solo debe aplicarse en una BD vacía o de prueba respaldada, nunca sobre datos reales como parte de una revisión documental. El ERD siguiente es resumido y `schema.sql` es la fuente física autoritativa.
 
 ```mermaid
 erDiagram
-  USUARIO ||--|| PERFIL : "perfil asignado"
+  PERFIL ||--o{ USUARIO : "perfil asignado"
   PERFIL ||--o{ PERFIL_OPCION : "accede a"
   OPCION ||--o{ PERFIL_OPCION : "opcion"
   OPCION ||--o{ OPCION : "opcion padre (jerarquia del menu)"
@@ -712,7 +662,6 @@ erDiagram
   PEDIDO ||--|| FICHA_TECNICA : "compone"
   PEDIDO ||--o{ COTIZACION : "recibe"
   COTIZACION ||--o{ ADELANTO : "registra"
-  TIPO_CAMBIO ||--o{ COTIZACION : "valoriza (CHG-02)"
   PEDIDO ||--o| ORDEN_PRODUCCION : "se convierte (RD2)"
 
   PROVEEDOR ||--o{ INSUMO : "homologa"
@@ -736,11 +685,11 @@ erDiagram
   ORDEN_PRODUCCION ||--o{ LOTE : "produce"
   ASIGNACION ||--o{ LOTE : "origina"
   LOTE ||--o{ INSPECCION_CALIDAD : "inspeccionada"
-  LOTE ||--o{ LOTE_INSUMO : "consume"
+  LOTE ||--o{ LOTE_INSUMO : "relacion de esquema"
   MOVIMIENTO_KARDEX ||--o{ LOTE_INSUMO : "es el origen"
   REGISTRO_AVANCE ||--o{ INCIDENCIA : "origina"
   MAQUINA ||--o{ INCIDENCIA : "sufre"
-  ORDEN_PRODUCCION ||--o| PARTE_DIARIO_PRODUCCION : "cierra al 100%"
+  ORDEN_PRODUCCION ||--o{ PARTE_DIARIO_PRODUCCION : "parte por fecha"
 
   USUARIO {
     int id_usuario PK
@@ -1021,7 +970,7 @@ CREATE TABLE perfil (
 CREATE TABLE usuario (
   id_usuario       INT AUTO_INCREMENT PRIMARY KEY,
   cod_usuario      VARCHAR(30) NOT NULL UNIQUE,
-  clave_hash       VARCHAR(100) NOT NULL,          -- BCrypt/Argon2, nunca la clave en claro
+  clave_hash       VARCHAR(100) NOT NULL,          -- PBKDF2-HMAC-SHA256; nunca la clave en claro
   nombres          VARCHAR(120) NOT NULL,
   area             VARCHAR(60),                    -- "descripción del área" (EF-1001-2)
   id_perfil        INT NOT NULL,
@@ -1077,16 +1026,15 @@ CREATE TABLE registro_auditoria (
 | Auditoría por usuario y fecha | `idx_auditoria_usuario_fecha` |
 | Menú | `idx_opcion_padre_orden` |
 
-Además: bandejas paginadas (Spring Data `Pageable`), reportes siempre acotados por rango de fechas, y `EXPLAIN` revisado en las 5 consultas críticas.
+Las consultas usan JDBC; **no hay Spring Data ni paginación con `Pageable`**. Los filtros de fechas son opcionales y algunos cálculos cargan listas completas para filtrar en memoria. La paginación SQL, rangos obligatorios y revisión de planes `EXPLAIN` son mejoras recomendadas; no se adjuntan resultados de esos planes. Los tiempos de carga de §9 corresponden a la muestra local documentada, no garantizan rendimiento con volúmenes mayores.
 
 ### 5.4 Accesos a datos (D7)
 
-- SQL **siempre parametrizado** (`PreparedStatement`), nunca concatenado — RDS5 / OWASP A03.
+- Valores de entrada enlazados mediante `PreparedStatement`. Concatenar fragmentos SQL constantes para construir una consulta no equivale a concatenar datos del usuario — RDS5 / OWASP A03.
 - **Sin procedimientos almacenados**: en el laboratorio (F3) se usan (`paUsuario_BuscaCodUserClave`, `paOpcionLista`), pero aquí las reglas quedan en un solo lugar (capa de negocio) y los DAO solo hacen altas, cambios y consultas. Desviación deliberada y documentada.
-- **Una transacción por operación de negocio**, controlada desde LN (`TransactionTemplate` o `@Transactional` en el servicio de la LN):
-  - Kardex: insertar movimiento + actualizar `insumo.stock_actual` + auditoría → todo o nada.
-  - Inspección: registrar inspección + marcar lote + consolidar metros de la OP + auditoría → todo o nada.
-- **Auditoría en un único punto**: `AuditoriaHelper.registrar(...)` invocado por los DAO dentro de la misma transacción.
+- **Transacciones locales de DAO:** `DaoBase.enTransaccion` obtiene una conexión y controla commit/rollback. `PedidoDAOImpl.insertarConFicha` agrupa pedido y ficha; `MovimientoKardexDAOImpl.registrar` agrupa movimiento y actualización de stock.
+- **Límite actual:** las LN no delimitan una transacción compartida para cotización, adelanto, inspección y auditoría. No se acredita `@Transactional` ni `TransactionTemplate`; varios DAO abren conexiones independientes. No debe afirmarse todo-o-nada para esos procesos completos.
+- **Auditoría centralizada por componente:** las LN invocan `AuditoriaHelper.registrar`, normalmente después del DAO. Centralización no equivale a compartir la misma transacción.
 
 ### 5.5 Catálogos y parámetros
 
@@ -1113,7 +1061,7 @@ CREATE TABLE parametro (
 ) ENGINE=InnoDB;
 ```
 
-Parámetros iniciales: `PEDIDO_MINIMO_METROS=1000` · `ADELANTO_MINIMO_PORCENTAJE=40` · `VIGENCIA_COTIZACION_DIAS=15` · `JORNADA_MAXIMA_HORAS=16` · `VARIANZA_MAXIMA_PORCENTAJE=15` · `INTENTOS_MAXIMOS_LOGIN=3` · `SESION_MINUTOS_INACTIVIDAD=15` · `DISPONIBILIDAD_OBJETIVO_PORCENTAJE=99.5` · `RNF01_TIEMPO_RESPUESTA_SEGUNDOS=2` · `MONEDA_PREDETERMINADA=USD`.
+Parámetros principales en semilla: `PEDIDO_MINIMO_METROS=1000` · `ADELANTO_MINIMO_PORCENTAJE=40` · `VIGENCIA_COTIZACION_DIAS=15` · `JORNADA_MAXIMA_HORAS=16` · `VARIANZA_MAXIMA_AVANCE_PORCENTAJE=15` · `VARIANZA_MAXIMA_CONSUMO_PORCENTAJE=15` · `INTENTOS_MAXIMOS_LOGIN=3` · `MINUTOS_BLOQUEO_CUENTA=15` · `TOLERANCIA_COLOR_DEFAULT=2.00` · `MONEDA_PREDETERMINADA=USD`. La lista completa está en `seed.sql`. Timeout servlet y varias constantes auxiliares no se leen de esa tabla; véase §4.5.
 
 > **CHG‑02 (aprobada — D‑P5):** la valorización en moneda extranjera se registra en `tipo_cambio` con vigencia por fecha. La cotización guarda `moneda` (predeterminadamente USD, por tratarse de exportación) y `monto_total`; el adelanto se valida contra ese monto (40 % según RD2) sin necesidad de conversión en línea. La entidad `Moneda` es el catálogo de códigos ISO admitidos (PEN, USD).
 
@@ -1126,7 +1074,7 @@ Parámetros iniciales: `PEDIDO_MINIMO_METROS=1000` · `ADELANTO_MINIMO_PORCENTAJ
 | Elemento | Elección | Nota |
 |---|---|---|
 | Lenguaje | Java 17 | RDS1; orientado a objetos; es el lenguaje de los patrones del curso |
-| Framework web | Spring Boot **3.5.16** (solo MVC + inyección de dependencias) | RDS1 / RNF05; hace el papel de ASP.NET MVC del laboratorio. **3.5.16 es la última versión publicada de la línea 3.x** (verificado en Maven Central, 05/11/2026) |
+| Framework web | Spring Boot **3.5.16**, MVC, validación, JDBC e inyección | Versión fijada en `pom.xml`; no se verifica última publicación ni soporte en esta revisión |
 | Vistas | Thymeleaf + Bootstrap 5 | Equivale a Razor + AdminLTE; sin SPA |
 | Base de datos | MySQL 8 (InnoDB) | RDS1; transacciones y FKs para RD6 |
 | Acceso a datos | JDBC + SQL parametrizado | Igual que las clases DA del laboratorio; sin ORM |
@@ -1136,7 +1084,7 @@ Parámetros iniciales: `PEDIDO_MINIMO_METROS=1000` · `ADELANTO_MINIMO_PORCENTAJ
 | Versionado | Git + GitHub con Pull Request | RDS3 / RDS4 |
 | Modelado | StarUML (UML 2.5) o Mermaid/PlantUML | Estándar del Modelo de Negocio |
 
-**Ver Spring Boot:** RDS1 dice 3.x, rama que dejó de recibir parches gratuitos. Propuesta: usar la rama vigente 4.x (sigue aceptando Java 17) y registrarlo como **CHG‑01** (§12). Verificar la fecha exacta de fin de soporte antes de sustentar.
+**Versión comprobada localmente:** `pom.xml` fija Spring Boot **3.5.16** y Java 17. CHG‑01 está anulado. No se verificó en esta actualización si es la última versión publicada ni su soporte o vulnerabilidades; esas afirmaciones requieren consultar fuentes oficiales y un análisis de dependencias antes de un despliegue real.
 
 ### 6.2 Correspondencia con el laboratorio (F3)
 
@@ -1147,7 +1095,7 @@ Parámetros iniciales: `PEDIDO_MINIMO_METROS=1000` · `ADELANTO_MINIMO_PORCENTAJ
 | Vista Razor + `_Layout` | Plantilla Thymeleaf + `layout.html` (+ `layoutLogin.html`) |
 | `UsuarioLN` / `UsuarioDA` | `SeguridadLN` / `UsuarioDAO` (interfaz) + implementación JDBC |
 | Tablas `Usuario`, `Opcion`, `MenuHelper` | Igual, más `Perfil` y `PerfilOpcion` |
-| `VariablesWeb` (gUsuario, gOpciones en sesión) | Atributos de sesión HTTP + `ContextoUsuario` (request-scoped) |
+| `VariablesWeb` (gUsuario, gOpciones en sesión) | `SesionUsuario` y atributos de `HttpSession`; sin clase request-scoped adicional |
 | Filtros y páginas de error 500/404 | `HandlerInterceptor` de sesión/permisos + `@ControllerAdvice` + páginas 500/404 |
 | log4net | Log de la plataforma (SLF4J + Logback) |
 | `web.config` | `application.properties` (fuera del repo: `application-local.properties`) |
@@ -1158,26 +1106,26 @@ Parámetros iniciales: `PEDIDO_MINIMO_METROS=1000` · `ADELANTO_MINIMO_PORCENTAJ
 
 ### 6.3 Patrones de diseño (D9)
 
-**Prioridad 1 — vistos en clase**
+**Patrones contrastados con el código (v1.3)**
 
 | Patrón | Dónde | Problema que resuelve |
 |--------|-------|----------------------|
 | **Capas + MVC** | Toda la aplicación | Separa pantalla, reglas y datos |
 | **Fachada** (Semana 12) | Cada clase LN es la puerta de entrada de su módulo. `PedidoLN.registrar()` coordina validación, viabilidad, código, guardado y auditoría | El controlador hace una sola llamada y no conoce las clases internas |
-| **Template Method** (Semana 13) | `ReporteGerencial.generar()`: validar filtros → consultar → calcular → armar tablero → auditar. Las 4 subclases redefinen `consultar()` y `calcular()` | El flujo de EF‑1001‑8 es idéntico para los 4 reportes; se escribe una vez |
-| **Estrategia** (Semana 13) | `FormatoSalida` con Pantalla, PDF y Excel | El usuario elige el formato en ejecución; agregar uno nuevo es una clase más, sin `if` por formato |
-| **Factoría** (Semanas 11, 13) | `FabricaReportes.crear(tipo)`, `FabricaFormatos.crear(formato)` | El controlador pide "el reporte de productividad" sin conocer la clase concreta |
-| **Adapter** (Semana 12) | `INotificador` implementado por el adaptador de la librería de correo (envío de Orden de Compra). Lo mismo para PDF y Excel; a futuro SUNAT | El negocio usa una interfaz propia; cambiar de librería no lo toca |
-| **Singleton** (Semana 11) | `ParametrosNegocio`: una sola instancia con los valores de las reglas, cargados de la BD | Todos leen los mismos valores de un único punto. Nada que sea de un usuario va en un singleton |
+| **Template Method** | `ReporteBase.generar` es `final`; arma columnas, indicadores y filas, escribe el formato y registra historial/auditoría. Las cuatro subclases aportan `codigo()` y `titulo()` | El flujo se comparte; los cálculos se delegan a Strategy, no a métodos `consultar/calcular` sobreescritos |
+| **Strategy** | `CalculoReporte` y sus cuatro implementaciones; `EstrategiaFormato` y Pantalla/PDF/Excel | Los algoritmos y formatos se intercambian mediante interfaces. `FormatoSalida` es una entidad de catálogo, no la interfaz de estrategia |
+| **Fábricas / registro** | `FabricaReportes.porCodigo` selecciona beans de `List<ReporteBase>`; `FabricaEstadoPedido.de` resuelve estados | Encapsulan selección de objetos. No existe `FabricaFormatos`: `ReporteLN.resolverFormato/crear` contiene la selección. No es Factory Method GoF con creadores redefinidos por subclases |
+| **Notificación por interfaz; Adapter parcial** | `NotificadorOrdenCompra` y `NotificadorArchivo` guardan PDF y mensaje local | Desacopla transporte y negocio, pero no envuelve un servicio de correo con interfaz incompatible. No se acredita un Adapter GoF completo ni envío SMTP |
+| **Singleton administrado** | Bean `@Component ParametrosNegocio`, cargado con `@PostConstruct` | Una instancia por contexto Spring; no singleton GoF con constructor privado y acceso estático. Cambios en BD requieren recarga o reinicio |
 
-Reportes × formatos forman además la estructura del **Bridge** de Semana 12: 4 reportes y 3 formatos dan 7 clases en vez de 12.
+Reportes × formatos realizan la intención de **Bridge**: tipos de reporte y formatos evolucionan por separado. La implementación pasa `EstrategiaFormato` a `generar`, en vez de conservar el implementador como atributo; se documenta esa variante y su relación con Strategy. La creación de formatos sigue centralizada en `ReporteLN`, por lo que agregar uno exige modificar ese punto: OCP no es absoluto.
 
-**Prioridad 2 — si el tiempo alcanza**
+**Estado y alternativas no implementadas**
 
 | Patrón | Dónde | Alternativa mínima |
 |--------|-------|-------------------|
-| **State** | Ciclo de vida del Pedido (6 estados) | Enum `EstadoPedido` con un único método `Pedido.puedeTransitarA(...)` |
-| **Observer** | Alertas: stock mínimo, varianza, avería, cotización vencida | `ServicioAlertas` invocado desde cada LN |
+| **State — implementado** | `EstadoPedido`, cinco estados concretos y `FabricaEstadoPedido`; `Pedido.estado` almacena el código | La fábrica valida transiciones; condiciones como el adelanto se verifican en LN |
+| **Observer — propuesto** | Sería apropiado con varios suscriptores de alertas | Hoy se consultan indicadores o devuelven mensajes; no existen sujetos/suscriptores ni `ServicioAlertas` |
 
 **Evaluados y descartados**
 
@@ -1186,16 +1134,20 @@ Reportes × formatos forman además la estructura del **Bridge** de Semana 12: 4
 | Factoría Abstracta | No hay familias de objetos intercambiables (una sola plataforma, una sola BD) |
 | Prototipo | Solo serviría para copiar fichas técnicas del portafolio (flujo alterno 4.1 del CUN). Hoy no hay caso de uso |
 | Singleton para la conexión | El pool de conexiones ya lo administra la plataforma |
+| Composite | La jerarquía de opciones de menú no demuestra por sí sola Component/Leaf/Composite con operación uniforme; no se declara implementado |
+| Command | No se necesita en esta versión una cola de órdenes ni deshacer/rehacer; tener controladores o acciones POST no constituye el patrón |
+
+El catálogo GoF se analiza como repertorio de decisiones, no como obligación de usar los 23 patrones. Builder, Decorator, Proxy, Flyweight, Chain of Responsibility, Interpreter, Iterator, Mediator, Memento y Visitor no tienen implementación de dominio acreditada; sus posibilidades y límites se registran en el Anexo E. El uso interno de patrones por Java/Spring no se presenta como implementación propia.
 
 ### 6.4 SOLID aplicado (Semana 6)
 
 | Principio | Cómo se cumple |
 |-----------|----------------|
 | **SRP** | Controlador: atender la petición. LN: reglas. DAO: SQL. Entidad: datos y validaciones propias. En reportes se separa calcular, dar formato y auditar |
-| **OCP** | Reporte nuevo, formato nuevo o canal de notificación nuevo = clase nueva; no se modifica lo ya probado |
-| **LSP** | Herencia solo en la jerarquía de reportes. Perfiles y tipos de máquina **no** se modelan con herencia |
-| **ISP** | Interfaces chicas: `ConsultaPedido` (solo lectura) para Cliente y Gerencia, separada de la interfaz completa del Jefe de Producción. Un DAO por entidad principal, no uno gigante |
-| **DIP** | LN depende de `PedidoDAO`, `INotificador`, `FormatoSalida`; la implementación llega por constructor → la regla del 40 % se prueba con un DAO falso, sin BD |
+| **OCP** | Cálculos y reportes admiten extensiones por clases; registrar un nuevo formato aún obliga a modificar `ReporteLN.crear` |
+| **LSP** | Subclases de `ReporteBase` cumplen `codigo/titulo` y comparten `generar`; los DAO también heredan de `DaoBase`. Las pruebas existentes son ejemplos, no una prueba exhaustiva del contrato de sustitución |
+| **ISP** | Interfaces especializadas `CalculoReporte`, `EstrategiaFormato`, `NotificadorOrdenCompra` y DAO por entidad. No existe una interfaz de solo lectura `ConsultaPedido`: los controladores de consulta usan `PedidoLN` |
+| **DIP** | DAO por interfaz e inyección por constructor; `OrdenCompraLN` recibe `NotificadorOrdenCompra`. Hay dependencias concretas como `AuditoriaHelper` y `GeneradorOrdenCompraPdf`, por lo que la aplicación es parcial |
 
 ---
 
@@ -1225,27 +1177,27 @@ Reportes × formatos forman además la estructura del **Bridge** de Semana 12: 4
 | Riesgo OWASP | Control aplicado |
 |---|---|
 | A01 Control de acceso roto | Menú y permisos por perfil; **filtro que revisa en cada petición** que la URL pedida esté entre las opciones del perfil (ocultar la opción no basta) |
-| A02 Fallas criptográficas | Contraseñas con **hash de un solo sentido y salt** (BCrypt/Argon2), nunca cifrado reversible ni llave en el código; secretos fuera del repositorio (`application-local.properties` + variables de entorno) |
+| A02 Fallas criptográficas | PBKDF2-HMAC-SHA256 con salt; secretos configurables externamente. HTTPS y cifrado de conexión JDBC son pendientes de infraestructura; la configuración de desarrollo usa HTTP y `useSSL=false` |
 | A03 Inyección | SQL parametrizado en todos los DAO; Thymeleaf escapa por defecto; validación de entradas en controladores |
-| A04 Diseño inseguro | Reglas de negocio en una sola capa; sin procedimientos almacenados; transacciones explícitas |
+| A04 Diseño inseguro | Reglas concentradas en LN y transacciones locales de DAO. Falta atomicidad de operaciones que coordinan varios DAO (§5.4) |
 | A05 Configuración insegura | `customErrors` equivalent (páginas 500/404 propias), sin detalle técnico al usuario, stack trace solo en el log |
 | A07 Fallas de autenticación | 3 intentos → bloqueo temporal; cierre de sesión por inactividad (15 min); la sesión no transporta la clave |
-| A08 Fallas de integridad | Actualizaciones de datos: siempre por POST/PUT con verificación de sesión y permiso |
+| A08 Fallas de integridad | CI construye el JAR; control de sesión/ruta no acredita integridad de dependencias ni protección CSRF |
 | A09 Registro y monitoreo deficiencies | `RegistroAuditoria` (usuario + fecha/hora) en todas las operaciones críticas + log de aplicación |
 | A10 SSRF | No aplica (no hay integraciones salientes más allá del correo interno) |
 
-**Perfiles de solo lectura** (Gerencia, Cliente) reciben interfaces de solo consulta (ISP).
+**Alcance de seguridad:** revisión estática, no pentest ni certificación OWASP. Los perfiles de consulta se restringen por rutas/opciones, no por interfaces LN de solo lectura. `ConsultaClienteController` vincula cuenta y cliente por igualdad de nombres; no hay FK de cuenta externa a cliente. La autorización de objetos, CSRF, rotación de identificador de sesión y métodos HTTP debe revisarse antes de producción; `LoginController` reutiliza `HttpSession` y logout se expone por GET. Véase `cierre-tecnico.md`.
 
 ---
 
 ## 8. Vista de interfaz de usuario (D5, Semana 9)
 
-Dos plantillas base sobre **los mismos controladores y la misma lógica** (equivalente a `_Layout` y `_LayoutLogin` del laboratorio).
+Se utilizan `layout.html` para la aplicación y `layoutLogin.html` para acceso; **no son plantillas independientes de oficina y planta**. La pantalla `planta/avance.html` adapta controles para uso táctil sobre los servicios de negocio comunes. Las **26 plantillas** incluyen layouts y error; la suite histórica refiere render de 24 pantallas, no 24 archivos totales.
 
 | | Oficina | Planta táctil |
 |--|---------|---------------|
 | Usuarios | Jefes, Logística, Gerencia, Cliente, Proveedor | Operario, Supervisor, Almacén |
-| Diseño | Menú lateral, bandejas con búsqueda, formularios completos, tableros | Botones grandes, un dato por pantalla, teclado numérico, 3 toques o menos |
+| Diseño | Menú lateral, filtros, formularios y tableros | Controles ampliados y entrada numérica en avance; la meta de 3 toques no está medida |
 | Casos de uso | EF‑1001‑3, 4, 5, 8 | EF‑1001‑6, 7 |
 
 ### 8.1 Pantallas según los wireframes (F2)
@@ -1266,12 +1218,12 @@ Dos plantillas base sobre **los mismos controladores y la misma lógica** (equiv
 - **Lenguaje del usuario:** lote, telar, merma, turno. Nada de términos técnicos.
 - **Prevención de errores:** listas prefiltradas de turno y máquina, selector de fecha, aviso inmediato si el metraje es menor a 1 000 m.
 - **Reconocer antes que recordar:** el operario ve solo su orden asignada; no escribe códigos.
-- **Consistencia:** botones siempre en el mismo orden (Cancelar, Grabar); mismos colores para los mismos estados.
+- **Consistencia:** layout/estilos compartidos y colores de estado centralizados; revisar orden y nombre de botones durante validación UX.
 - **Mensajes de error útiles:** los que ya define la especificación, con qué falta y cómo corregirlo.
 
-### 8.3 Antes de construir
+### 8.3 Validación de UX pendiente
 
-Validar los prototipos con supervisores usando wireframes de baja fidelidad — es la **recomendación 1** del documento de requisitos (F1 p.38) y la recomendación 2 de la conclusión de la Especificación (F2 p.38: *"priorizar EF‑1001‑6 y EF‑1001‑7"*).
+Los wireframes proceden de F2; las plantillas HTML son la implementación, no evidencia de pruebas con usuarios. No se adjuntan sesiones realizadas con supervisores, métricas de eficacia/eficiencia/satisfacción ni auditoría WCAG. El Anexo E detalla un protocolo propuesto con tareas, medidas y criterios de aceptación. No se inventan participantes ni resultados. Las heurísticas anteriores son decisiones de diseño observables, no una certificación de usabilidad.
 
 ---
 
@@ -1291,17 +1243,20 @@ Validar los prototipos con supervisores usando wireframes de baja fidelidad — 
 
 ### 9.2 Integración continua (RDS3 — GitHub Actions)
 
-Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → análisis de estilo Google Java Style → validación de que `schema.sql` es coherente con las entidades → artefacto `.jar`. En `main`, se publica imagen y se despliega en el servidor Linux.
+El workflow real se activa en push/PR a `main` y `master`, y manualmente. Configura JDK 17 y un servicio MySQL 8, aplica esquema/semilla, ejecuta `mvn -B -ntp clean verify`, comprueba la presencia de dos definiciones de tablas y publica informes; en `main` publica el JAR como artefacto. **No ejecuta Checkstyle, comparación exhaustiva de entidades/DDL, publicación de imagen ni despliegue automático**.
 
 ### 9.3 Plan de pruebas (RDS6)
 
 | Tipo | Alcance | Herramienta |
 |---|---|---|
-| Unitarias | Reglas RD1–RD8, transiciones de estado, cálculo de varianza, selección de proveedor | JUnit 5 + Mockito (DAO falsos por DIP) |
-| Integración | DAOs contra MySQL real (contenedor o base local), verificación de FKs, cascadas y auditoría | JUnit 5 + Testcontainers / perfil `test` |
-| Carga / rendimiento | Consultas de planta < 2 s (RC1) con carga simulada de los 3 turnos | JMeter |
-| Seguridad | Verificación de cifrado, control de acceso por perfil, OWASP Top 10 | Checklist + revisión |
-| Aceptación | Casos de uso con usuarios finales; validación de prototipos táctiles con supervisores | Manual con guion |
+| Unitarias existentes | Reglas seleccionadas de pedidos, planta, insumos, kardex, reportes y seguridad; DAO simulados | JUnit 5 + Mockito; no hay suite exhaustiva de RD1–RD8 ni adjudicación |
+| Integración existente | Contexto Spring/MySQL, render, filtros reales de pedidos/reportes y consulta SQL | SpringBootTest + MockMvc + MySQL; no usa Testcontainers |
+| Integración pendiente | Rollback entre varios DAO, concurrencia, trazabilidad integral y todas las FK/cascadas | Requiere una suite específica; no se acredita por cargar el esquema |
+| Carga registrada | Tabla histórica de 600 solicitudes locales en `cierre-tecnico.md`; planes JMeter/Python disponibles | No reejecutada en v1.3; sin archivos crudos JTL/JSON adjuntos |
+| Seguridad parcial | Pruebas de hash, login y permisos; checklist estático | Sin pentest ni análisis de dependencias acreditado |
+| Aceptación pendiente | Tareas con usuarios finales y validación táctil | Protocolo propuesto en Anexo E; sin resultados |
+
+Los informes conservados suman **148 casos en 19 suites**, todos sin fallo/error/omisión. La cifra es de casos ejecutados (incluidas parametrizaciones), no de métodos `@Test`. La actualización documental no ejecuta `mvn verify`, ya que las pruebas de integración consultan y pueden modificar la base de datos de prueba.
 
 ### 9.4 Documentación a entregar
 
@@ -1320,20 +1275,22 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 
 | Regla | Clase LN | Tabla(s) | Pantalla | Prueba automatizada |
 |---|---|---|---|---|
-| RD1 mínimo 1 000 m | `PedidoLN.registrar` | `pedido`, `ficha_tecnica` | Bandeja de pedidos | `PedidoLNTest.registrar_rechazaMetrajeInferiorAlMinimo` |
-| RD2 adelanto ≥ 40 % | `PedidoLN.cotizar` | `cotizacion`, `adelanto`, `orden_produccion` | Registro de pedido | `PedidoLNTest.transicionAEnProduccion_exigeAdelantoVerificado` |
-| RD3 máx. 16 h | `AsignacionLN.registrar` | `asignacion`, `turno` | Tablero de asignación | `AsignacionLNTest.registrar_bloqueaTurnosConsecutivosSuperioresA16h` |
-| RD4 varianza de consumo > 15 % | `KardexLN.registrarSalida` | `movimiento_kardex`, `insumo` | Ingreso a Kardex | `KardexLNTest.registrarSalida_generaAlertaPorVarianzaDeConsumo` |
-| RD5 MSDS obligatorio | `InsumoLN.registrar` | `insumo` | Formulario de insumo | `InsumoLNTest.registrar_exigeMsdsParaQuimicoYTinte` |
-| RD6 trazabilidad del lote | `KardexLN` / `CalidadLN` | `lote_insumo`, `lote`, `movimiento_kardex` | Reporte de lote | `TrazabilidadLoteTest.reporteMuestraOrigenTurnosYCalidad` |
-| RD7 varianza de color | `CalidadLN.registrarInspeccion` | `inspeccion_calidad`, `ficha_tecnica` | Terminal de avance | `CalidadLNTest.noApruebaLoteQueExcedeTolerancia` |
-| RD8 cumplimiento de ficha técnica | `CalidadLN` / `PedidoLN` | `pedido`, `inspeccion_calidad` | Cierre de lote | `PedidoLNTest.noHabilitaDespachoSinCalidadConforme` |
-| R‑Varianza (avance) > 15 % | `AvanceLN.registrar` | `registro_avance`, `maquina` | Terminal de avance | `AvanceLNTest.generaAlertaDeBajaProductividad` |
-| R‑Merma | `CalidadLN.registrarInspeccion` | `lote`, `orden_produccion` | Terminal de avance | `CalidadLNTest.loteNoConformeNoConsolidaProgreso` |
-| R‑Stock mínimo | `KardexLN` | `insumo` | Bandeja de insumos | `KardexLNTest.generaAlertaEnStockMinimo` |
-| R‑Turno (16 h) | `AsignacionLN` | `asignacion` | Tablero de asignación | (misma que RD3) |
-| RC8 auditoría | `AuditoriaHelper` (datos) | `registro_auditoria` | — | `AuditoriaHelperTest.registraUsuarioYFechaEnCadaOperacionCritica` |
-| Login: 3 intentos + sesión 15 min | `SeguridadLN` | `usuario` | Iniciar sesión | `SeguridadLNTest.bloqueaCuentaTrasTresIntentos` |
+| RD1 mínimo 1 000 m | `PedidoLN.registrar` | `pedido`, `ficha_tecnica` | Nuevo pedido | `PedidoLNTest.rechazaPedidoPorDebajoDelMetrajeMinimo` |
+| RD2 adelanto ≥ 40 % | `CotizacionLN.registrarAdelanto` | `cotizacion`, `adelanto`, `orden_produccion` | Cotizaciones | `CotizacionLNTest.adelantoSuficienteHabilitaProduccion`, `adelantoInsuficienteNoHabilitaProduccion` |
+| RD3 máx. 16 h | `AsignacionLN.asignar` | `asignacion`, `turno` | Asignación | `AsignacionLNTest.bloqueaAsignacionQueSuperaLasDieciseisHoras`; no cubre continuidad entre fechas |
+| RD4 consumo | `KardexLN.alertaVarianzaConsumo` | `movimiento_kardex`, `orden_produccion_insumo` | Kardex | `KardexLNTest.alertaVarianzaDeConsumo`, `noAlertaVarianzaDentroDelUmbral` |
+| RD5 MSDS | `InsumoLN.registrar` | `insumo` | Insumos | `InsumoLNTest.rechazaQuimicoSinMsds`, `rechazaTinteSinMsds`; no valida contenido de un archivo |
+| RD6 trazabilidad integral | Entidades y DAO de lote/insumo; operación integral no acreditada | `lote_insumo`, `lote`, `movimiento_kardex` | Sin reporte integral acreditado | **Pendiente:** no existe `TrazabilidadLoteTest` |
+| RD7 color | `CalidadLN.inspeccionar` | `inspeccion_calidad`, `ficha_tecnica` | Calidad | `CalidadLNTest.loteConformeConsolidaElProgreso`, `loteNoConformeSeRegistraComoMerma` |
+| RD8 ficha y exportación | `CalidadLN` cubre consolidado conforme; despacho excluido | `pedido`, `lote` | Calidad / parte diario | `CalidadLNTest.parteDiarioRequiereCienPorCiento` es evidencia parcial, no prueba de despacho |
+| R-Varianza de avance | `AvanceLN.registrar` | `registro_avance`, `maquina` | Avance | `AvanceLNTest.alertaPorBajaProductividad` |
+| R-Merma | `CalidadLN.inspeccionar` | `lote`, `orden_produccion` | Calidad | `CalidadLNTest.loteNoConformeSeRegistraComoMerma` |
+| R-Stock mínimo | `InsumoLN.alertasStockMinimo` | `insumo` | Insumos / kardex | Sin prueba unitaria específica identificada |
+| RC8 auditoría | `AuditoriaHelper`, invocado por LN | `registro_auditoria` | Sin pantalla dedicada | `SeguridadLNTest.registraAuditoriaDeIntentosFallidos`; verificaciones con mock en suites LN. No existe `AuditoriaHelperTest` |
+| Login y bloqueo | `SeguridadLN.autenticar` | `usuario` | Login | `SeguridadLNTest.bloqueaCuentaAlSuperarIntentos`, `noAutenticaCuentaBloqueada` |
+| Sesión 15 min | `LoginController`, configuración servlet | Sesión HTTP | Login / rutas protegidas | Configuración observada; sin prueba temporal de expiración de 15 minutos |
+
+Cada nombre de prueba citado corresponde a un método real. La presencia de una prueba aislada no acredita todos los criterios de una regla ni cobertura exhaustiva de un caso de uso.
 
 ### 10.2 Matriz de trazabilidad negocio → sistema → módulo
 
@@ -1353,7 +1310,7 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 
 | Descartado | Razón |
 |---|---|
-| Microservicios, colas de mensajes, contenedores | Complejidad operativa que el problema no pide; RD6 pide trazabilidad completa, mucho más simple con una sola BD |
+| Microservicios y colas en producción | Complejidad operativa innecesaria para el alcance. La CI sí usa un contenedor MySQL como infraestructura de pruebas |
 | Eventos / asíncrono | Las alertas se resuelven dentro de la misma aplicación con un patrón de diseño, sin mensajería |
 | Frontend separado (SPA) y API REST | Con vistas en servidor alcanza; la API tipo Web API del laboratorio queda para cuando haya integraciones (SUNAT, contabilidad). Decisión D‑P3 / CHG‑06 |
 | ORM (Hibernate/JPA) | Agrega conceptos no vistos; JDBC con DAO es lo que ya se practicó |
@@ -1361,7 +1318,7 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 | Procedimientos almacenados | Las reglas quedan en un solo lugar (capa de negocio); los DAO solo hacen altas, cambios y consultas |
 | Modo sin conexión en terminales | Fuera de alcance; contingencia: registro manual en paralelo (EF‑1001‑10) |
 | Nube | Restricción de intranet cerrada. Único uso externo: la copia diaria de respaldo (RC7) |
-| Herencia para perfiles y tipos de máquina | Incumpliría LSP; los perfiles son datos (opciones de menú) |
+| Herencia para perfiles y tipos de máquina | No hay comportamientos específicos que la justifiquen; usar datos evita jerarquías artificiales, sin afirmar que toda herencia de perfiles violaría LSP |
 | Despacho y exportación | Fuera de alcance de esta fase (decisión D‑P4 / CHG‑05). El pedido cierra en Terminado; el CUN lo define pero ningún caso de uso del sistema lo formaliza |
 | Enumeración de tipos en Java para reglas | Los umbrales viven en la tabla `parametro` (tabla de parámetros), no en el código |
 
@@ -1373,22 +1330,20 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 
 | Código | Descripción | Estado | Impacto |
 |---|---|---|---|
-| **CHG‑01** | ~~Cambiar Spring Boot 3.x → rama vigente 4.x~~ | **ANULADO** | Se mantiene **Spring Boot 3.5.16**: cumple RDS1 literalmente ("Spring Boot 3.x"), 3.5.16 es la última versión de la línea 3 y evita la unfamiliaridad con la API de la rama 4.x (publicada hace semanas). El riesgo asumido es el fin de soporte OSS de la línea 3 (§12.4) |
+| **CHG‑01** | Cambiar Spring Boot 3.x a 4.x | **ANULADO** según registro local | Se mantiene 3.5.16 fijado en `pom.xml`; soporte y vulnerabilidades no verificados en esta revisión |
 | **CHG‑02** | Incorporar tipo de cambio y moneda (USD/PEN) para valorización de pedidos de exportación | **Aprobada** (D‑P5) | Tabla `tipo_cambio` + campos `moneda` en `cotizacion` y `orden_compra` + parámetro `MONEDA_PREDETERMINADA` |
 | **CHG‑03** | Separar las dos reglas del 15 % (R‑Varianza de avance vs. RD4 de consumo) en reglas independientes con umbrales separados | **Aprobada** (implícita en §2.3) | Dos métodos distintos en `AvanceLN` y `KardexLN`; dos parámetros (`VARIANZA_MAXIMA_AVANCE_PORCENTAJE`, `VARIANZA_MAXIMA_CONSUMO_PORCENTAJE`) |
 | **CHG‑04** | Corregir la Matriz de Accesos: el acceso a "Generar Reportes Gerenciales" queda en Jefe de Producción y Gerencia General (EF‑1001‑8) | **Aprobada** (D‑P1) | Elimina el tercer "X" de la fila; semilla de `perfil_opcion` y filtro de permisos |
 | **CHG‑05** | Declarar el **despacho y la exportación fuera del alcance** de esta fase; el pedido cierra en estado Terminado | **Aprobada** (D‑P4) | Sin `guia_despacho` ni `contenedor`; sin transición `Terminado → Despachado` |
 | **CHG‑06** | Declarar que la entrega es **solo MVC**, sin Web API (la API queda para integraciones futuras) | **Aprobada** (D‑P3) | Sin proyecto adicional ni contrato HTTP; coherente con D5, D7 y §11 |
-
 | **CHG-07** | La exportacion de pedidos se entrega en **CSV y Excel (formato HTML)** en lugar de PDF y XLSX nativo | **Aprobada** (D-P8) | Se evita sumar dependencias binarias (OpenPDF, Apache POI); el PDF se resuelve en el entregable 3, donde ya hace falta para la orden de compra |
 | **CHG-08** | Las acciones de una pantalla (guardar, consultar, anular, exportar) se autorizan como **subrutas de la opcion de menu** correspondiente | **Aprobada** (D-P9) | El filtro de permisos acepta la ruta exacta de la opcion y sus subrutas; sin esto ninguna accion POST seria accesible |
-| **CHG-09** | **Todas las operaciones de E2 dejan traza** en `registro_auditoria` (modulos PEDIDOS y PLANTA) | **Aprobada** (D-P10) | `AuditoriaHelper` en cada LN; evidencia directa de OWASP A09 y de RC8 |
-
+| **CHG-09** | **Todas las operaciones de E2 dejan traza** en `registro_auditoria` (modulos PEDIDOS y PLANTA) | **Aprobada** (D-P10) | Objetivo de auditoría mediante llamadas LN; no certifica cobertura exhaustiva de OWASP A09/RC8 |
 | **CHG-10** | La **Orden de Compra se entrega en PDF** (OpenPDF) y se envia al proveedor mediante un **adaptador** de notificacion | **Aprobada** (decision del equipo en E3) | Se agrega OpenPDF 2.0.3 (MPL/LGPL); la interfaz `NotificadorOrdenCompra` permite cambiar el transporte sin tocar el dominio |
 | **CHG-11** | La **exportacion de reportes** vive bajo la URL de cada reporte (`/reportes/<reporte>/exportar`) | **Aprobada** (decision del equipo en E3) | El filtro de permisos solo autoriza la opcion de menu y sus subrutas; la ruta general `/reportes/exportar` quedaba fuera del permiso y devolvia 403 |
 | **CHG-12** | La **revision OWASP**, el **plan JMeter** y el **instructivo de despliegue** se documentan en el cierre tecnico | **Aprobada** (decision del equipo en E3) | `docs/cierre-tecnico.md`, `docs/pruebas-carga/plan-carga-sigpt.jmx` y `scripts/prueba-carga.py` |
 
-> Todas las solicitudes se registran en el tablero de seguimiento (GC‑1005, etapa 1) y las aprobadas se anexan al documento de requisitos en la próxima versión (F2 p.36, EF‑1001‑15).
+> Los estados «Aprobada» son los consignados por el equipo en esta bitácora. No se adjuntan actas del CCB ni exportación de tablero externo; no se certifica una aprobación externa. Esta actualización editorial v1.3 no cambia requisitos ni código.
 
 ### 12.2 Inconsistencias entre los documentos base
 
@@ -1402,7 +1357,7 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 | 6 | El pedido "genera el código de Orden de Producción" al registrarse, pero la orden interna solo puede emitirse con el 40 % | Código de pedido al registrar; orden interna al pasar a "En Producción" (asumido en §3.6) |
 | 7 | La avería "notifica a Mantenimiento", pero Mantenimiento no es actor del sistema (sí es trabajador en F1 p.31) | Registrar la incidencia y cambiar el estado de la máquina a `mantenimiento`; la notificación queda como aviso al Supervisor |
 | 8 | El despacho existe en el CUN (F1 p.36, p.23) pero ningún caso de uso mueve el pedido a "Despachado"; además el MN dice "Terminado" y la EF "Despachado" | **Resuelto (CHG‑05)**: el despacho queda **fuera del alcance** de esta fase y se documenta (§11) |
-| 9 | RDS1 fija Spring Boot 3.x, ya sin soporte gratuito | CHG‑01 (verificar la fecha oficial antes de sustentar) |
+| 9 | RDS1 fija Spring Boot 3.x; el registro anterior hacía afirmaciones de soporte no comprobadas | CHG‑01 anulado; contrastar soporte oficial antes de producción |
 | 10 | Títulos de casos de uso difieren entre F1 y F2 ("Registrar Pedido Textil" vs. "Gestionar Pedido Textil"; "Registrar Clientes" vs. "Gestionar Clientes") | Unificar el título en F2 (cambio editorial) |
 | 11 | La numeración EF tiene huecos (no existe EF‑1001‑11) y duplica el 5 | Renumerar en la próxima versión del documento de requisitos |
 
@@ -1416,12 +1371,10 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 | **D‑P4** | Despacho y exportación | **Fuera del alcance, documentado** | CHG‑05; el pedido cierra en Terminado |
 | **D‑P5** | Tipo de cambio y moneda | **Sí, con tabla `tipo_cambio`** | CHG‑02; da sentido al "valor pactado" del 40 % (RD2) |
 | **D‑P6** | Puntaje "Experiencia del equipo" | **Se deja 4 y se anota como supuesto** | La matriz de plataforma (4.30 vs 2.75) no cambia; se declara el supuesto en la sustentación |
-| **D‑P7** | Gestión de las decisiones del profesor | **Se asumen las opciones recomendadas y se avanza** | No se requiere consulta previa; las desviaciones quedan registradas como CHG‑01..CHG‑06 (§12.1) |
-
+| **D‑P7** | Gestión de las decisiones del profesor | **Se asumen las opciones recomendadas y se avanza** | Decisión local, no aprobación del docente; desviaciones en CHG‑01..CHG‑06 (§12.1) |
 | **D-P8** | Formato de exportacion de pedidos | **CSV y Excel (HTML)**; el PDF pasa a E3 | CHG-07; `ExportadorTabla` sin dependencias externas |
 | **D-P9** | Permisos de las acciones de pantalla | **Subruta de la opcion de menu** | CHG-08; `MenuHelper.tieneAcceso` acepta la ruta y sus subrutas |
-| **D-P10** | Auditoria de las operaciones de E2 | **Todas, sin excepcion** | CHG-09; cada LN registra su operacion con usuario, entidad y detalle |
-
+| **D-P10** | Auditoria de las operaciones de E2 | **Objetivo: todas las operaciones críticas** | CHG-09; llamadas LN con usuario/entidad/detalle, sin prueba exhaustiva |
 | **D-P11** | PDF de la orden de compra | **Si, con OpenPDF** | CHG-10; `GeneradorOrdenCompraPdf` y el adaptador `NotificadorOrdenCompra` |
 | **D-P12** | Pruebas de carga | **Plan JMeter + script propio en Python** | CHG-12; ambos miden el RNF01 (respuesta menor a 2 s) |
 | **D-P13** | Envio al proveedor | **Adaptador con implementacion por defecto en archivo** | CHG-10; sustituirlo por SMTP es entregar otra implementacion de la misma interfaz |
@@ -1431,32 +1384,34 @@ Workflow en cada PR: `mvn -B verify` (compila + unitarias + integración) → an
 | # | Supuesto | Verificación |
 |---|----------|--------------|
 | 1 | El profesor acepta la entrega en **Java 17 + Spring Boot + MySQL 8** (evidencia: F1 p.10, RDS1, EF‑1001‑13) | Confirmar en la sustentación; si exige .NET, se aplica el plan B del §12.2 del `.md` (cambia solo la sección 4.2 de la plataforma) |
-| 2 | La rama 3.x de Spring Boot ya no tiene soporte gratuito y se migra a 4.x | Verificar la fecha oficial de fin de soporte antes de sustentar CHG‑01 |
+| 2 | La versión fijada es adecuada para la entrega académica | Pendiente revisar soporte oficial y dependencias; no se programa migración automática |
 | 3 | El equipo tiene experiencia en Java suficiente para el puntaje 4 de la matriz | Ajustar si la realidad del equipo difiere; no altera la decisión |
 | 4 | El puntaje "deshabilitada por perfil" de la Matriz de Accesos era un error de redacción y corresponde al Supervisor | CHG‑04 lo formaliza |
-| 5 | **Spring Boot 3.5.16 ya no tiene soporte OSS** (3.5.16 es la última versión de la línea 3; la 4.x ya es GA) | **Riesgo aceptado**: proyecto de coursework, sin exposición a vulnerabilidades conocidas. Mitigación: Java 17 y MySQL 8.0 siguen con soporte; si el proyecto se extendiera a producción, se abriría el CHG‑01 hacia la línea 4 |
-| 6 | El hash de contraseñas usa PBKDF2‑HMAC‑SHA256 (JDK) y no BCrypt/Argon2 | Se eligió para no añadir dependencias: la librería estándar de la JDK ya ofrece un algoritmo OWASP‑aprobado. Documentado en §5.6 |
-| 5 | La línea 3.x de Spring Boot ya no tiene parches gratuitos (3.5.16 es la última) | **Riesgo aceptado** (§12.4): el proyecto es de coursework, no hay parches de seguridad que aplicar. Se mantiene 3.5.16 y no se abre el CHG‑01 |
+| 5 | El hash usa PBKDF2-HMAC-SHA256, salt y 210 000 iteraciones | Código de `HashHelper` y `HashHelperTest`; parámetros criptográficos a reevaluar para producción, sin certificación OWASP global |
+| 6 | La cuenta externa se vincula a cliente por coincidencia de nombres | Supuesto explícito en `ConsultaClienteController`; falta vínculo persistente y revisión de autorización por objeto |
+| 7 | VPN, kiosko, HTTPS, respaldo y restauración estarán disponibles en destino | Diseño objetivo; no se adjuntan configuración de infraestructura ni actas de restauración o disponibilidad |
 
 ### 12.5 Lo que queda por confirmar con el profesor (no bloquea el avance)
 
 1. Confirmar la **entrega en Java** (o, en su defecto, la decisión de rehacer la capa de presentación en .NET).
 2. **Aprobar formally** los CHG‑01 a CHG‑06 por el CCB (etapa 3 del proceso GC‑1005).
-3. Validar los **prototipos táctiles** con supervisores de planta antes de construir la S3 (recomendación 1 de F1 p.38).
+3. Validar las interfaces táctiles ya construidas con supervisores y operarios; registrar resultados mediante el protocolo del Anexo E.
 
 ---
 
-## 13. Anexo — Diagramas a producir
+## 13. Anexo — Catálogo de diagramas
 
 | Vista | Diagramas | Herramienta |
 |---|---|---|
-| Escenarios | Contexto, casos de uso del sistema, wireframes de las 7 pantallas | StarUML / Mermaid |
-| Lógica | Paquetes (niveles y módulos), clases por módulo (5 diagramas), estados del pedido | StarUML / PlantUML |
-| Procesos | Secuencia: Registrar Pedido, Asignar Operarios, Registrar Avance; actividades de los 3 CUNs | StarUML / Mermaid |
-| Implementación | Componentes (artefactos y dependencias entre módulos) | Mermaid |
-| Física | Despliegue (servidor aplicación + BD + terminals + VPN + respaldo) | Mermaid |
-| Datos | ERD completo + DDL | MySQL Workbench / dbdiagram.io |
+| Escenarios | Contexto y casos de uso: dos PNG heredados; wireframes en F2 | Fuente externa, sin editable local original |
+| Lógica | Paquetes y cuatro diagramas de clases (seguridad, pedidos, abastecimiento, planta) | Mermaid + PNG; modelo resumido, no lista exhaustiva de campos |
+| Procesos | Estados, tres secuencias; tres actividades y tres diagramas de roles heredados | Mermaid para estados/secuencias; PNG heredados para los CUN |
+| Implementación | Componentes (11) | Mermaid + PNG |
+| Física | Despliegue objetivo (12); no infraestructura desplegada acreditada | Mermaid + PNG |
+| Datos | ERD resumido y DDL completo de 35 tablas; el ERD no representa todos los campos ni catálogos | Mermaid + PNG y `schema.sql` como fuente física autoritativa |
 | Decisiones | Este documento + bitácora CHG-NNNN | Markdown |
+
+El inventario original es **20 imágenes = 12 Mermaid + 8 heredadas**, no 20 fuentes Mermaid. El complemento añade diagramas documentales de objetos, actividades del sistema y patrones; no reemplaza las imágenes originales del Modelo de Negocio. Véase `docs/diagramas/README.md`.
 
 ---
 
@@ -1466,10 +1421,7 @@ El proyecto se entrega en **3 entregables semanales**, no en 5 sprints de dos se
 documentacion formal de proceso (manuales, bitacora de cambios, informe final) se hace
 **despues** de la entrega y no computa en el plazo.
 
-> **Nota sobre RDS2.** RDS2 fija "SCRUM con sprints de dos semanas". Con un plazo de 3 semanas
-> no caben dos sprints completos. Se mantiene el ritmo y las ceremonias (planning, daily,
-> review, retrospective) pero el sprint se ajusta a una semana. Se documenta como una
-> desviacion de calendario, no como un cambio de metodologia: no se abre CHG por esto.
+> **Nota sobre RDS2.** La propuesta inicial (§9.1) divide el trabajo en cinco bloques; este plan lo agrupa en tres entregables semanales. Son planes, no evidencia de sprints ejecutados ni ceremonias. No hay actas de planning, daily, review o retrospectiva en la carpeta. La desviación frente a las dos semanas debe reconocerse y validarse con el docente; no se declara cumplimiento pleno de Scrum ni de RUP.
 
 ### 14.1 Los tres entregables
 
@@ -1506,11 +1458,11 @@ Es el artefacto que demuestra que el diseno gobierna el codigo. 5 modulos x 7 ca
 | Campo | Ejemplo (modulo planta) |
 |---|---|
 | Requisito | RD3 - ningun operario en turnos consecutivos > 16 h |
-| Clase que lo implementa | `AsignacionLN.registrar()` |
+| Clase que lo implementa | `AsignacionLN.asignar()` |
 | Tabla que lo persiste | `asignacion`, `turno` |
 | Pantalla | Tablero de asignacion, leyenda "bloqueado por R-Turno (16 h)" |
-| Patron | Fachada (LN) + Strategy para la maquina de respaldo |
-| Test | `AsignacionLNTest.registrar_bloqueaTurnosConsecutivosSuperioresA16h` |
+| Patron | Fachada (LN); no se implementa Strategy de máquina de respaldo |
+| Test | `AsignacionLNTest.bloqueaAsignacionQueSuperaLasDieciseisHoras` |
 | Diagrama | Diagrama de clases del modulo planta, seccion Asignacion |
 
 ### 14.5 Plan de contingencia
@@ -1520,7 +1472,7 @@ Si se atrasa, se sacrifica en este orden (el ultimo es el que mas duele):
 1. **JMeter**: se reemplaza por medicion manual con `EXPLAIN` y tiempo de respuesta.
 2. **Exportacion a PDF** de reportes: quedan Pantalla y Excel.
 3. **Pruebas de integracion** contra MySQL real: solo unitarias con DAO falso.
-4. **Notificacion por correo real**: el adaptador `INotificador` queda en modo stub.
+4. **Notificación por correo real**: `NotificadorOrdenCompra` conserva su implementación local `NotificadorArchivo`.
 5. **Abastecimiento completo** (RFQ y Orden de Compra): quedan insumos, MSDS y Kardex.
 
 Nunca se sacrifican: seguridad, pedidos con RD1 y RD2, y el terminal tactil de avance.
@@ -1545,17 +1497,17 @@ Nunca se sacrifican: seguridad, pedidos con RD1 y RD2, y el terminal tactil de a
 | E2 | AsignacionLN (RD3) | **Completo** | EF-1001-6: R-Turno (16 h), maquina en mantenimiento u ocupada, orden en produccion |
 | E2 | AvanceLN (R-Varianza) | **Completo** | EF-1001-7: varianza frente a la velocidad teorica, alerta de baja productividad, lote generado |
 | E2 | CalidadLN (RD7, R-Merma) | **Completo** | Inspeccion contra la tolerancia de la ficha tecnica, merma sin avance, cierre de lote y parte diario |
-| E2 | Auditoria | **Completo** | Todas las operaciones de PEDIDOS y PLANTA dejan traza en `registro_auditoria` |
+| E2 | Auditoria | **Implementación presente** | Llamadas LN a `AuditoriaHelper`; sin prueba exhaustiva ni atomicidad global |
 | E2 | Vistas | **Completo** | 13 plantillas (3 nuevas: consulta de pedido, cotizaciones y control de calidad) |
 | E2 | Pruebas | **Completo** | **79 pruebas** en verde |
 | E3 | ProveedorLN / InsumoLN | **Completo** | EF-1001-5: padron de proveedores y catalogo de insumos con **RD5** (MSDS) y **R-Stock** |
 | E3 | CotizacionProveedorLN | **Completo** | RFQ: emision de solicitud, recepcion de cotizaciones y adjudicacion por costo-beneficio-tiempo |
-| E3 | OrdenCompraLN | **Completo** | Emision con detalle, **PDF con OpenPDF**, envio al proveedor (adaptador), confirmacion y recepcion con ingresos al kardex |
+| E3 | OrdenCompraLN | **Implementación presente** | Detalle, PDF OpenPDF y salida local por `NotificadorArchivo`; sin transmisión SMTP acreditada |
 | E3 | KardexLN (RD4) | **Completo** | Movimientos con stock sincronizado en la misma transaccion y varianza de consumo frente al teorico |
 | E3 | Reportes gerenciales (EF-1001-8) | **Completo** | 4 reportes con **Template Method**, **Bridge** y **Strategy**; 3 formatos de salida e historial en `reporte_generado` |
 | E3 | Cierre tecnico | **Completo** | PDF de la OC, revision OWASP Top 10, plan JMeter y script de carga, instructivo de despliegue |
-| E3 | Pruebas | **Completo** | **105 pruebas** en verde |
-| E3 | Pruebas de carga | **Completo** | 600 peticiones con 20 usuarios concurrentes: p95 = 200 ms frente al limite de 2 000 ms del RNF01 |
+| E3 | Pruebas conservadas | **148 casos sin fallo/error/omisión** | 19 informes Surefire previos; cifra actualizada en v1.3, sin nueva ejecución |
+| E3 | Pruebas de carga | **Resultado histórico declarado** | 600 peticiones, 20 usuarios, p95 global declarado 200 ms; sin muestras crudas adjuntas ni reejecución |
 
 ### 14.7 Herramientas de apoyo
 
@@ -1568,3 +1520,7 @@ Nunca se sacrifican: seguridad, pedidos con RD1 y RD2, y el terminal tactil de a
 Los `.mmd` son la **fuente editable** de los diagramas; los `.png` son la version que
 se inserta en el documento del curso. El tema grafico esta en
 `docs/diagramas/mermaid-config.json` y se aplica a todos por igual.
+
+### 14.8 Límites de la declaración de cierre
+
+Los estados «Completo» del cuadro anterior identifican componentes entregados, no aceptación integral de requisitos. Las cifras de E1/E2 son hitos históricos, no conteos actuales: hay 195 archivos Java principales y 26 plantillas HTML al revisar v1.3. Permanecen sin acreditar trazabilidad integral RD6, continuidad de turnos entre días, atomicidad entre DAO, SMTP, endurecimiento de seguridad, respaldo/restauración, disponibilidad y aceptación con usuarios. El detalle y los criterios de validación están en `Complemento-Academico.md` y `cierre-tecnico.md`.

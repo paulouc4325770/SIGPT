@@ -15,6 +15,9 @@ public interface UsuarioDAO {
     /** Busca un usuario por su codigo, con su perfil cargado. */
     java.util.Optional<Usuario> buscarPorCodigo(String codUsuario);
 
+    /** Busca un usuario por su identificador. */
+    java.util.Optional<Usuario> buscarPorId(int idUsuario);
+
     /** Busca un usuario por codigo y hash de contrasena. */
     java.util.Optional<Usuario> buscarPorCodigoYClaveHash(String codUsuario, String claveHash);
 
@@ -35,6 +38,9 @@ public interface UsuarioDAO {
 
     /** Actualiza los datos de un usuario. */
     int actualizar(Usuario usuario);
+
+    /** Elimina definitivamente una cuenta de usuario. */
+    int eliminar(int idUsuario);
 
     /** Indica si ya existe un usuario con ese codigo. */
     boolean existePorCodigo(String codUsuario);

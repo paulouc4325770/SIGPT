@@ -33,8 +33,8 @@
 
     <div class="card">
       <div class="card-header">Matriz de accesos (perfil x opcion de menu)</div>
-      <div class="table-responsive">
-        <table class="table table-hover table-sm align-middle mb-0">
+      <div class="table-responsive matriz-accesos-contenedor">
+        <table class="table table-sm align-middle mb-0 matriz-accesos">
           <thead>
           <tr>
             <th>Opcion</th>
@@ -42,13 +42,20 @@
           </tr>
           </thead>
           <tbody>
-          <tr th:each="fila : ${matriz}">
-            <td th:text="${fila.nombreOpcion}">Opcion</td>
+          <th:block th:each="fila, estadoFila : ${matriz}">
+          <tr class="fila-grupo"
+              th:if="${estadoFila.first or fila.grupo != matriz[estadoFila.index - 1].grupo}">
+            <th th:colspan="${#lists.size(perfiles) + 1}" th:text="${fila.grupo}">Grupo</th>
+          </tr>
+          <tr class="fila-opcion">
+            <td th:text="${fila.nombreOpcion}">Opción</td>
             <td th:each="p : ${perfiles}">
-              <span th:if="${fila.asignado and fila.idPerfil == p.idPerfil}"
-                    class="badge bg-success">X</span>
+              <span th:if="${fila.asignadoA(p.idPerfil)}"
+                    class="marca-acceso" aria-label="Acceso asignado">✓</span>
+              <span th:unless="${fila.asignadoA(p.idPerfil)}" class="sin-acceso">—</span>
             </td>
           </tr>
+          </th:block>
           </tbody>
         </table>
       </div>

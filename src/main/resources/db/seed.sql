@@ -95,7 +95,8 @@ INSERT INTO perfil (id_perfil, cod_perfil, nombre_perfil, descripcion) VALUES
   (5, 'ALMACEN',    'Encargado de Almacen / Despacho', 'Registra ingreso al Kardex y despacho de lotes terminados'),
   (6, 'CLIENTE',    'Cliente',                         'Envia ficha tecnica y consulta el estado de avance'),
   (7, 'PROVEEDOR',  'Proveedor',                       'Recibe solicitudes de cotizacion y ordenes de compra'),
-  (8, 'GERENCIA',   'Gerencia General',                'Consulta reportes consolidados en modo solo lectura');
+  (8, 'GERENCIA',   'Gerencia General',                'Consulta reportes consolidados en modo solo lectura'),
+  (9, 'ADMIN',      'Administrador del Sistema',       'Administra usuarios y accede a todos los módulos del sistema');
 
 -- ---------------------------------------------------------------------------
 --  USUARIOS DE PRUEBA  (clave: Sigpt2026*)
@@ -108,7 +109,8 @@ INSERT INTO usuario (id_usuario, cod_usuario, clave_hash, nombres, area, id_perf
   (5, 'almacen',   '210000:PPPjrHPZsH7ai/boHrGBYw==:no4p7mnYcnlksAREvA3P9+PGHhP/myrENOusN1+XjFU=', 'Carlos Flores Ruiz',    'Almacen Central',           5),
   (6, 'cliente',   '210000:Y2Lz+G2uOwo/TWgNzvzALw==:/YqlToBTIH6jDHngq0/RNkKoeFKdUos/v8sQZoAo7lU=', 'Retail Fashion Group Inc.', 'Cliente Externo',           6),
   (7, 'proveedor', '210000:oAQi3YeQPqo5jRpKopJgKA==:SkMolumogVdz1wM+tBJuIgMsQC3xyvasQXVluXt9YmE=', 'Cooperativa Alpaca Sur','Proveedor Externo',         7),
-  (8, 'gerencia',  '210000:pucsds40kgtbomrOrs1jOQ==:t6t6zDXPEUIrpEj5eezUStoaf6I1Bgf1FRbisdAiGbg=', 'Elena Rojas Medina',    'Gerencia General',          8);
+  (8, 'gerencia',  '210000:pucsds40kgtbomrOrs1jOQ==:t6t6zDXPEUIrpEj5eezUStoaf6I1Bgf1FRbisdAiGbg=', 'Elena Rojas Medina',    'Gerencia General',          8),
+  (9, 'admin',     '210000:4k8vL8S52ernM70lim4TtQ==:Vzvzte2F768dkjuCeuIIBCdIfyoHN1KjyVlyBUHj2Qo=', 'Administrador SIGPT',   'Administración del Sistema', 9);
 
 -- ---------------------------------------------------------------------------
 --  MENU: ARBOL DE OPCIONES  (grupo -> opcion)
@@ -173,7 +175,13 @@ INSERT INTO perfil_opcion (id_perfil, id_opcion) VALUES
   -- Proveedor
   (7, 1), (7, 12), (7, 15), (7, 16),
   -- Gerencia General
-  (8, 1), (8, 24), (8, 25), (8, 26), (8, 27), (8, 28), (8, 29);
+  (8, 1), (8, 24), (8, 25), (8, 26), (8, 27), (8, 28), (8, 29),
+  -- Administrador del Sistema: todas las opciones privadas
+  (9, 30), (9, 31), (9, 1), (9, 3), (9, 4), (9, 5),
+  (9, 6), (9, 7), (9, 8), (9, 9), (9, 10), (9, 11),
+  (9, 12), (9, 13), (9, 14), (9, 15), (9, 16), (9, 17),
+  (9, 18), (9, 19), (9, 20), (9, 21), (9, 22), (9, 23),
+  (9, 24), (9, 25), (9, 26), (9, 27), (9, 28), (9, 29);
 
 -- ---------------------------------------------------------------------------
 --  CATALOGOS DE REPORTES (EF-1001-8) Y FORMATOS (Estrategia)
@@ -214,9 +222,9 @@ INSERT INTO insumo (id_insumo, codigo, id_proveedor, nombre, tipo, unidad_medida
   (3,  'INS-FIB-003', 2, 'Hilo de urdimbre 30/1',       'FIBRA',   'KG',   300.00,  650.00,  9.2000, NULL),
   (4,  'INS-TIN-001', 3, 'Colorante anilina azul 2B',   'TINTE',   'KG',    50.00,  120.00, 24.0000, '/msds/INS-TIN-001.pdf'),
   (5,  'INS-TIN-002', 3, 'Colorante reactivo negro',    'TINTE',   'KG',    40.00,   95.00, 21.5000, '/msds/INS-TIN-002.pdf'),
-  (6,  'INS-QUI-001', 3, 'Fijador quimico',             'QUIMICO', 'KG',    60.00,   80.00, 15.7000, '/msds/INS-QUI-001.pdf'),
+  (6,  'INS-QUI-001', 3, 'Fijador quimico',             'QUIMICO', 'L',     60.00,   80.00, 15.7000, '/msds/INS-QUI-001.pdf'),
   (7,  'INS-QUI-002', 3, 'Suavizante textil',           'QUIMICO', 'L',    100.00,  250.00,  7.3000, '/msds/INS-QUI-002.pdf'),
-  (8,  'INS-CAJ-001', 2, 'Caja para rollo de tela',     'CAJA',    'UND',  200.00,  450.00,  2.9000, NULL);
+  (8,  'INS-CAJ-001', 2, 'Caja para rollo de tela',     'CAJA',    'U',    200.00,  450.00,  2.9000, NULL);
 
 -- ---------------------------------------------------------------------------
 --  MAQUINAS  (velocidad teorica: base de R-Varianza)

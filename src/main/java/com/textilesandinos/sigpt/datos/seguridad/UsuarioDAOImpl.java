@@ -43,6 +43,13 @@ public class UsuarioDAOImpl extends DaoBase implements UsuarioDAO {
     }
 
     @Override
+    public Optional<Usuario> buscarPorId(int idUsuario) {
+        return consultarUno(SQL_BUSCAR + " WHERE u.id_usuario = ?",
+                List.of(ParametroSql.entero("id_usuario", idUsuario)),
+                UsuarioDAOImpl::mapear);
+    }
+
+    @Override
     public Optional<Usuario> buscarPorCodigoYClaveHash(String codUsuario, String claveHash) {
         return consultarUno(SQL_BUSCAR + " WHERE u.cod_usuario = ? AND u.clave_hash = ?",
                 List.of(ParametroSql.texto("cod_usuario", codUsuario),
@@ -118,6 +125,12 @@ public class UsuarioDAOImpl extends DaoBase implements UsuarioDAO {
                         ParametroSql.entero("id_perfil", usuario.getIdPerfil()),
                         ParametroSql.booleano("estado", usuario.isEstado()),
                         ParametroSql.entero("id_usuario", usuario.getIdUsuario())));
+    }
+
+    @Override
+    public int eliminar(int idUsuario) {
+        return ejecutar("DELETE FROM usuario WHERE id_usuario = ?",
+                List.of(ParametroSql.entero("id_usuario", idUsuario)));
     }
 
     @Override

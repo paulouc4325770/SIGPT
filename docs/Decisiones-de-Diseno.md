@@ -1,7 +1,8 @@
-# SIGPT — Decisiones de diseño (propuesta)
+# SIGPT — Decisiones de diseño y contraste con la implementación
 
 **Sistema:** Sistema Integral de Gestión de Producción Textil (SIGPT) — Textiles Andinos S.A.C.
 **Base:** Modelo de Negocio, Especificación de Requerimientos (Semana 15) y Modelado final de Ing. de Requisitos.
+**Versión:** 1.3 — 13/12/2026. Se conserva la justificación inicial y se corrigen afirmaciones no respaldadas por el código. El DAS §6 y `Complemento-Academico.md` detallan evidencia y límites; no se modificó la aplicación.
 **Criterio:** cada decisión se apoya en un requisito de esos documentos y en un tema visto en Diseño de Software (se indica la semana). No se usa nada que no esté en el curso, en el laboratorio de n-capas o en cursos previos (POO, BD).
 
 > Cuando el PDF de Semana 15 y el "Modelado final" no coinciden, tomo el Modelado final porque está más completo (trae entero el caso de uso de abastecimiento y los requisitos de dominio con criterio de aceptación). Las diferencias están listadas en la sección 8.
@@ -20,8 +21,8 @@
 | D6 | Lógica de negocio | Clases de negocio (LN) como fachada de cada módulo; ahí viven las reglas RD1–RD8 |
 | D7 | Acceso a datos | Clases DAO con JDBC y SQL parametrizado, detrás de interfaces |
 | D8 | Seguridad | Login propio por sesión; menú y permisos por perfil leídos de la BD |
-| D9 | Patrones | Fachada, Template Method, Estrategia, Factoría, Adapter, Singleton; State y Observer como segunda prioridad |
-| D10 | Proceso | Scrum con sprints de 2 semanas; documento de arquitectura con vistas 4+1 |
+| D9 | Patrones | Fachada, Template Method, Strategy, Bridge, fábricas/registro, singleton Spring y State. Notificación por interfaz, sin Adapter GoF completo; Observer propuesto |
+| D10 | Proceso | Scrum de 2 semanas es el requisito; el plan local agrupa 3 entregables semanales. No se acreditan ceremonias. Arquitectura documentada con vistas 4+1 |
 
 ---
 
@@ -84,7 +85,7 @@ Se respeta la estructura del laboratorio "Menús y Seguridad en capas" (3 nivele
 - presentacion → negocio → datos. Todas pueden ver entidades y utiles.
 - presentacion **no** ve datos. En el laboratorio la capa web sí podía ver AccesoDatos; aquí se prohíbe porque en Semana 3 cada capa habla solo con la inmediatamente inferior, y así ninguna pantalla puede saltarse una regla de negocio.
 - negocio depende de las **interfaces** DAO, no de la implementación (DIP, Semana 6).
-- entidades y utiles no dependen de nadie.
+- entidades no depende de negocio/datos/presentación; utilidades de documentos/notificación sí usan entidades. Las LN también dependen del componente concreto `AuditoriaHelper`.
 
 ### 3.4 Módulos (D4)
 
@@ -98,7 +99,7 @@ Dentro de cada capa hay un paquete por módulo. La división sigue los procesos 
 | planta | EF-1001-6, EF-1001-7 | Gestión de Tareas de Operarios |
 | reportes | EF-1001-8 | Transversal (solo lectura) |
 
-Un módulo usa a otro únicamente a través de su clase LN (por ejemplo, planta le pregunta a pedidos por las órdenes "En Producción"); nunca toca sus tablas ni sus DAO. Eso da la independencia funcional de Semana 1 y permite que cada integrante trabaje un módulo en paralelo.
+La separación por módulos es organizativa, no aislamiento estricto: planta consulta DAO de pedidos y reportes consulta DAO de varios módulos. `PedidoLN` usa `CapacidadProduccionLN`. Una frontera exclusivamente LN → LN es un objetivo futuro, no una propiedad demostrada en toda la implementación. Se conserva el beneficio de separar presentación, reglas y SQL, reconociendo ese acoplamiento.
 
 ### 3.5 Vista física
 
@@ -148,9 +149,9 @@ Notas sobre los puntajes:
 | Construcción | Maven | RDS1 |
 | Pruebas | JUnit 5 | RDS6 |
 | Versiones | Git + GitHub con Pull Request | RDS3, RDS4 |
-| Modelado | StarUML (UML 2.5) | Estándar del Modelo de Negocio |
+| Modelado | Mermaid y PNG heredados | Fuentes locales en `docs/diagramas`; no se acredita un proyecto StarUML editable |
 
-**Versión de Spring Boot:** RDS1 dice 3.x, pero esa rama dejó de recibir parches gratuitos el 30/06/2026 ([anuncio de Spring](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/)). Conviene usar la 4.x vigente, que sigue aceptando Java 17, y registrarlo como cambio menor de RDS1.
+**Versión de Spring Boot:** `pom.xml` fija **3.5.16** y Java 17; la propuesta de migrar a 4.x (CHG-01) figura anulada en el DAS. No se verifica aquí que sea la última versión ni su soporte o vulnerabilidades; evaluar dependencias y fuentes oficiales antes de producción.
 
 ### 4.3 Lo aprendido en el laboratorio se traslada directo
 
@@ -159,7 +160,7 @@ Notas sobre los puntajes:
 | Solución con 01 BackEnd / 02 FrontEnd / 03 Transversal | Paquetes negocio+datos / presentacion / entidades+utiles+utilesweb |
 | Controlador (UsuarioController) | Controlador MVC |
 | Vista Razor + _Layout | Plantilla HTML + plantilla base |
-| UsuarioLN | UsuarioLN |
+| UsuarioLN | SeguridadLN |
 | UsuarioDA + LlenarEntidad | UsuarioDAO (interfaz) + implementación JDBC |
 | Tablas Usuario y Opcion, MenuHelper | Lo mismo, más Perfil |
 | VariablesWeb (usuario y opciones en sesión) | Usuario y opciones en la sesión HTTP |
@@ -189,7 +190,7 @@ Salen de las listas de entidades de los tres casos de uso del negocio.
 | pedidos | Cliente, Pedido, FichaTecnica, Cotizacion, Adelanto, OrdenProduccion |
 | abastecimiento | Proveedor, Insumo, SolicitudCotizacion (RFQ), CotizacionProveedor, OrdenCompra, MovimientoKardex |
 | planta | Operario, Maquina, Turno, Asignacion, RegistroAvance, Lote, InspeccionCalidad, Incidencia |
-| reportes | ReporteGerencial y sus cuatro tipos, FormatoSalida |
+| reportes | Entidades de catálogo ReporteGerencial y FormatoSalida; comportamiento en ReporteBase y cuatro subclases |
 
 Decisiones de modelado (Semana 5 y repaso de POO):
 
@@ -199,7 +200,7 @@ Decisiones de modelado (Semana 5 y repaso de POO):
 - **Los perfiles son datos, no subclases**: no hay `JefeProduccion extends Usuario`. Los ocho perfiles se diferencian por sus opciones de menú (tabla), no por comportamiento. Evita herencia que no cumpliría Liskov y permite crear un perfil sin tocar código.
 - **Maquina con atributo tipo (telar/teñidora) y estado**, sin subclases mientras no tengan comportamiento distinto.
 - **Asignacion** es la clase que une Operario, Maquina, Turno, fecha y OrdenProduccion, con su meta de metros.
-- **Turno, estado de máquina y resultado de calidad** son enumeraciones (valores fijos en los requisitos).
+- **Turno** es una entidad de catálogo; estado de máquina y resultado de calidad son `String`, no enums Java. `Pedido.estado` también es `String`; `EstadoPedido` es una interfaz de comportamiento con cinco implementaciones.
 
 ### 5.2 Dónde vive cada regla de negocio (D6)
 
@@ -208,18 +209,18 @@ Todas en la capa de negocio. La pantalla solo adelanta la validación para dar r
 | Regla | Clase responsable | Comportamiento |
 |-------|-------------------|----------------|
 | RD1: mínimo 1 000 m | PedidoLN al registrar | No guarda y avisa |
-| RD2: adelanto ≥ 40 % | Transición Cotizado → En Producción del Pedido | Sin adelanto verificado no hay orden interna |
-| Cotización vence si no llega el adelanto (plazo configurable; el documento pone 15 días como ejemplo) | PedidoLN, revisión diaria | El pedido no avanza |
-| RD3: no más de 16 h seguidas | AsignacionLN | Bloquea la asignación y dice por qué |
-| Máquina ocupada o en mantenimiento | AsignacionLN | Rechaza y sugiere la de respaldo |
+| RD2: adelanto ≥ 40 % | `CotizacionLN.registrarAdelanto` | Suma adelantos verificados y emite la orden cuando corresponde |
+| Cotización vencida | `CotizacionLN.listarCotizaciones` / `registrarAdelanto` | Marca vencimiento y rechaza adelantos tardíos; sin revisión diaria programada |
+| RD3: no más de 16 h seguidas | `AsignacionLN.asignar` | Suma horas por fecha; no acredita continuidad entre días |
+| Máquina ocupada o en mantenimiento | `AsignacionLN.asignar` | Rechaza y pide otra máquina; sin selección automática de respaldo |
 | Varianza > 15 % | AvanceLN al registrar avance | Genera alerta, no bloquea |
-| Lote no conforme | AvanceLN al inspeccionar | Lote queda como Merma; el progreso no sube |
+| Lote no conforme | `CalidadLN.inspeccionar` | Lote queda como Merma; el progreso no sube |
 | RD5: MSDS en químicos y tintes | InsumoLN | No registra sin el archivo |
-| Stock mínimo | KardexLN en cada movimiento | Genera alerta visual |
+| Stock mínimo | `InsumoLN.alertasStockMinimo` | Consulta de insumos bajo mínimo y aviso visual |
 | 3 intentos fallidos, sesión de 15 min | SeguridadLN / filtro web | Bloqueo temporal, cierre por inactividad |
 | RNF08: usuario y hora en todo registro | Un solo punto en la capa de datos | Columnas de auditoría + tabla histórica |
 
-Los números (1 000, 40, 15, 16…) no se escriben en el código: van en una tabla de parámetros (ver Singleton).
+Los umbrales principales viven en `parametro` y se cargan al arranque. Persisten constantes en código (sesión, turnos y pesos 60/25/15 de adjudicación). Cambiar parámetros exige reinicio o recarga, no actualización automática de los beans.
 
 ### 5.3 Patrones de diseño (D9)
 
@@ -231,22 +232,22 @@ Solo donde hay un problema real que el patrón resuelve; un patrón puesto a la 
 |--------|-------|-----------------------|
 | **Capas + MVC** (Semana 3, laboratorio) | Toda la aplicación | Separa pantalla, reglas y datos |
 | **Fachada** (Semana 12) | Cada clase LN es la puerta de entrada de su módulo. `PedidoLN.registrar()` coordina validación, viabilidad, generación de código, guardado y auditoría | El controlador hace una sola llamada y no conoce las clases internas. Es el uso que da la clase: la fachada como punto de entrada de cada subsistema al dividir en capas |
-| **Template Method** (Semana 13) | `ReporteGerencial.generar()`: validar filtros → consultar → calcular indicadores → armar tablero → registrar auditoría. Las cuatro subclases (Avance de Pedidos, Productividad, Consumo y Merma, Eficiencia Industrial) solo redefinen consultar y calcular | El flujo de EF-1001-8 es idéntico para los cuatro reportes; se escribe una vez y no se duplica |
-| **Estrategia** (Semana 13) | `FormatoSalida` con Pantalla, PDF y Excel. Se usa en reportes y en la exportación de la bandeja de pedidos | El usuario elige el formato en ejecución; agregar uno nuevo es una clase más, sin `if` por formato |
-| **Factoría** (Semanas 11 y 13) | `FabricaReportes.crear(tipo)` y `FabricaFormatos.crear(formato)`, como el `RelojFactory` de la práctica | El controlador pide "el reporte de productividad" sin conocer la clase concreta |
-| **Adapter** (Semana 12) | `INotificador` implementado por un adaptador de la librería de correo (envío de la Orden de Compra). Lo mismo para las librerías de PDF y Excel, y a futuro para SUNAT o contabilidad | El negocio usa una interfaz propia; cambiar de librería o sumar una integración no lo toca |
-| **Singleton** (Semana 11) | `ParametrosNegocio`: una sola instancia con los valores de las reglas, cargada desde la BD | Todos leen los mismos valores desde un único punto. Las clases LN y DAO también son instancia única (las crea el framework). Ojo: nada que sea de un usuario va en un singleton; eso va en la sesión |
+| **Template Method** | `ReporteBase.generar` final; subclases definen `codigo/titulo` y reciben `CalculoReporte` | Flujo común de construir resultado, formatear y registrar historial |
+| **Strategy** | `CalculoReporte` y `EstrategiaFormato` | Cálculos y formatos intercambiables. `FormatoSalida` es catálogo; la bandeja usa `ExportadorTabla`, no esas estrategias |
+| **Fábricas/registro** | `FabricaReportes.porCodigo` y `FabricaEstadoPedido.de`; selección de formatos en `ReporteLN.crear` | Selección encapsulada; no existe `FabricaFormatos`, ni jerarquía de creadores Factory Method GoF |
+| **Notificación por interfaz** | `NotificadorOrdenCompra` y `NotificadorArchivo` | Salida local PDF/mensaje; sin librería SMTP adaptada. La etiqueta Adapter se considera intención parcial, no patrón GoF completo |
+| **Singleton Spring** | `ParametrosNegocio` como `@Component` | Una instancia por contexto; no constructor privado ni `getInstance` global GoF. Nada propio de usuario se guarda allí |
 
-Reportes × formatos forman además la estructura del **Bridge** de Semana 12 (la abstracción Reporte y la implementación Formato varían por separado): 4 reportes y 3 formatos dan 7 clases en vez de 12.
+Reportes × formatos realizan la intención de **Bridge**: cuatro reportes y tres formatos varían por separado. Variante: el formato se pasa como parámetro de `generar`, no queda guardado como campo. Incorporar un formato todavía exige modificar `ReporteLN.crear`.
 
 La **Estrategia** también decide qué filtros ofrece cada reporte: cada cálculo de reporte declara los criterios que aplica de verdad (cliente, operario, máquina o rango de fechas) y la pantalla dibuja solo esos controles. Así ningún filtro visible queda sin efecto y la pantalla y la exportación comparten los mismos criterios.
 
-**Prioridad 2 — del catálogo GoF del curso, si el tiempo alcanza**
+**State implementado y Observer propuesto**
 
 | Patrón | Dónde | Alternativa mínima |
 |--------|-------|--------------------|
-| **State** | Ciclo de vida del Pedido: Registrado, Cotizado, En Producción, Terminado, Despachado, Anulado. Lo que se puede hacer depende del estado | Enumeración `EstadoPedido` y un solo método en Pedido que valida las transiciones permitidas |
-| **Observer** | Alertas: stock mínimo, varianza, avería, cotización vencida. El negocio avisa y se suscriben el tablero, el correo y la auditoría | Llamar directo a un `ServicioAlertas` desde cada LN |
+| **State** | Cinco estados: Registrado, Cotizado, En Producción, Terminado, Anulado | Implementado con interfaz, clases y fábrica; despacho excluido |
+| **Observer** | Posible evolución si hay varios suscriptores de alertas | No implementado: hoy se consultan indicadores o devuelven mensajes; no existe `ServicioAlertas` |
 
 En ambos casos primero va el diagrama de estados del Pedido (Semana 7, que usa justo un Pedido como ejemplo).
 
@@ -257,26 +258,28 @@ En ambos casos primero va el diagrama de estados del Pedido (Semana 7, que usa j
 | Factoría Abstracta | No hay familias de objetos intercambiables (una sola plataforma, una sola BD) |
 | Prototipo | Solo serviría si entra al alcance copiar fichas técnicas del portafolio de la empresa (flujo alterno 4.1 del negocio). Hoy no hay caso de uso |
 | Singleton hecho a mano para la conexión | El pool de conexiones ya lo administra la plataforma |
+| Composite | Una lista jerárquica de opciones no acredita operación uniforme Component/Leaf/Composite |
+| Command | No existe cola de órdenes ni historial de deshacer; no forzar el patrón |
 
 ### 5.4 SOLID aplicado (Semana 6)
 
 | Principio | Cómo se cumple en SIGPT |
 |-----------|-------------------------|
 | **SRP** | Controlador: atender la petición. LN: reglas. DAO: SQL. Entidad: datos y validaciones propias. En reportes se separa calcular, dar formato y auditar: el mismo caso de `InformeDeVentas` de la clase |
-| **OCP** | Reporte nuevo, formato nuevo o canal de notificación nuevo = clase nueva. No se modifica lo que ya está probado |
-| **LSP** | Herencia solo en la jerarquía de reportes, donde cualquier subclase puede reemplazar a `ReporteGerencial`. Perfiles y tipos de máquina no se modelan con herencia |
-| **ISP** | Interfaces chicas. Ejemplo: `ConsultaPedido` (solo lectura) para Cliente y Gerencia, separada de la interfaz completa del Jefe de Producción. Un DAO por entidad principal, no uno gigante |
-| **DIP** | LN depende de `PedidoDAO`, `INotificador`, `FormatoSalida`; la implementación llega por constructor. Así se prueba la regla del 40 % con un DAO falso, sin BD |
+| **OCP** | Extensión de reportes/cálculos por clases; selección central de formatos sigue requiriendo edición |
+| **LSP** | Subclases de `ReporteBase` y DAO que heredan `DaoBase`; no se acredita validación exhaustiva de contratos |
+| **ISP** | Interfaces `CalculoReporte`, `EstrategiaFormato`, `NotificadorOrdenCompra` y DAO específicos. No existe `ConsultaPedido` ni contrato LN separado de solo lectura |
+| **DIP** | LN recibe DAO por interfaz y notificador por constructor; hay excepciones concretas como `AuditoriaHelper` y `GeneradorOrdenCompraPdf` |
 
 ### 5.5 Datos (D7)
 
-- Modelo relacional normalizado; una tabla por entidad de 5.1. Llaves foráneas en toda la cadena insumo → kardex → lote → orden → pedido → despacho (RD6).
+- Modelo relacional con FK. La estructura `lote_insumo` existe, pero no se acredita su mantenimiento operativo ni reporte integral RD6; despacho está excluido.
 - Los DAO usan sentencias parametrizadas, nunca SQL armado concatenando texto (RDS5, inyección SQL).
 - Procedimientos almacenados no: el laboratorio los usa, pero aquí las reglas quedan en un solo lugar (capa de negocio) y los DAO solo hacen altas, cambios y consultas.
-- Transacción por operación de negocio, controlada desde LN (ejemplo: registrar ingreso al Kardex y actualizar stock, o todo o nada).
+- Transacciones locales en DAO mediante `DaoBase.enTransaccion`, por ejemplo movimiento + stock. Las operaciones que coordinan varios DAO y auditoría no comparten una transacción LN acreditada.
 - Columnas de auditoría en cada tabla y tabla histórica (RNF08).
 - Archivos MSDS en carpeta del servidor; en la BD solo la ruta.
-- Para RNF01: índices en llaves foráneas, estado y fecha; bandejas paginadas; reportes siempre con rango de fechas.
+- Para RNF01: índices y filtros. No hay paginación `Pageable`; las fechas son opcionales y algunos reportes filtran en memoria. Paginación SQL y planes EXPLAIN quedan recomendados.
 - Tablas de seguridad: Usuario, Perfil, Opcion y Perfil–Opcion. Es la tabla Opcion del laboratorio más el perfil, que la Matriz de Accesos (Anexo 2) pide para armar el menú.
 
 ### 5.6 Seguridad (D8)
@@ -285,18 +288,18 @@ En ambos casos primero va el diagrama de estados del Pedido (Semana 7, que usa j
 - Al iniciar sesión se cargan en la sesión el usuario, su perfil y sus opciones; con eso se arma el menú (EF-1001-2).
 - Ocultar la opción del menú no basta: un filtro revisa en **cada petición** que haya sesión y que la dirección pedida esté entre las opciones del perfil.
 - Clave con hash usando una librería conocida; nunca un algoritmo propio.
-- Perfiles de solo lectura (Gerencia, Cliente) reciben interfaces de solo consulta (ISP).
+- Las consultas se restringen por ruta y perfil, no mediante interfaces LN de solo lectura; revisar autorización por objeto y método HTTP antes de producción.
 - Errores: páginas propias y registro en log, sin mostrar detalles técnicos al usuario.
 - Lo de red (VPN, kiosko, antivirus) es de infraestructura; la aplicación no lo implementa.
 
 ### 5.7 Interfaz de usuario (D5, Semana 9)
 
-Dos plantillas base sobre los mismos controladores y la misma lógica (igual que el laboratorio tiene `_Layout` y `_LayoutLogin`):
+`layout.html` y `layoutLogin.html` separan aplicación y acceso, no oficina y planta. Las vistas de avance adaptan controles para uso táctil sobre servicios comunes:
 
 | | Oficina | Planta táctil |
 |--|---------|---------------|
 | Usuarios | Jefes, Logística, Gerencia, Cliente, Proveedor | Operario, Supervisor, Almacén |
-| Diseño | Menú lateral, bandejas con búsqueda, formularios completos, tableros | Botones grandes, un dato por pantalla, teclado numérico, 3 toques o menos |
+| Diseño | Menú, filtros, formularios y tableros | Controles ampliados y entrada numérica; tres toques es una meta no medida |
 | Casos de uso | EF-1001-3, 4, 5, 8 | EF-1001-6, 7 |
 
 Heurísticas de Nielsen que se aplican de forma concreta:
@@ -305,10 +308,10 @@ Heurísticas de Nielsen que se aplican de forma concreta:
 - **Lenguaje del usuario**: lote, telar, merma, turno. Nada de términos técnicos.
 - **Prevención de errores**: listas para turno y máquina, selector de fecha, aviso inmediato si el metraje es menor a 1 000 m.
 - **Reconocer antes que recordar**: el operario ve solo su orden asignada, no escribe códigos.
-- **Consistencia**: botones siempre en el mismo orden (Cancelar, Grabar), mismos colores para los mismos estados.
+- **Consistencia**: layout y estilos compartidos; revisar nombres/orden de botones en la validación UX.
 - **Mensajes de error útiles**: los que ya define la especificación, con qué falta y cómo corregirlo.
 
-Antes de construir: validar los prototipos con supervisores usando wireframes de baja fidelidad (es la recomendación 1 del documento de requisitos y el diseño centrado en el usuario de Semana 9).
+Validación pendiente: no se adjuntan pruebas con usuarios ni resultados WCAG. El protocolo propuesto está en `Complemento-Academico.md`; las plantillas y pruebas de render no sustituyen una evaluación UX.
 
 ---
 
@@ -316,7 +319,7 @@ Antes de construir: validar los prototipos con supervisores usando wireframes de
 
 | Descartado | Razón |
 |------------|-------|
-| Microservicios, colas de mensajes, contenedores | Complejidad operativa que el problema no pide |
+| Microservicios y colas en producción | Complejidad operativa que el problema no pide; la CI sí usa un contenedor MySQL |
 | Frontend separado (SPA) y API REST | Con vistas en el servidor alcanza. La API tipo Web API del laboratorio queda para cuando haya integraciones (SUNAT, contabilidad) |
 | ORM | Agrega conceptos no vistos; JDBC con DAO es lo que ya se practicó |
 | Framework de seguridad completo | Ver 5.6 |
@@ -340,6 +343,8 @@ Antes de construir: validar los prototipos con supervisores usando wireframes de
 
 **Orden sugerido** (Scrum, sprints de 2 semanas, índice de Semana 9):
 
+Es el plan inicial, no un registro de sprints ejecutados. El DAS §14 agrupa estos bloques en tres entregables semanales. El Anexo E reconstruye historias, prioridades y tareas para trazabilidad académica, sin inventar estimaciones, fechas reales o actas.
+
 1. Arquitectura base + seguridad (login, perfiles, menú): es el laboratorio llevado a Java.
 2. Clientes y Pedido con sus estados.
 3. Asignación y Avance/Calidad: el núcleo operativo que los requisitos piden priorizar; necesita que exista un pedido "En Producción".
@@ -353,7 +358,7 @@ Antes de construir: validar los prototipos con supervisores usando wireframes de
 **Con el profesor**
 
 1. Si el proyecto debe entregarse en .NET como el laboratorio (cambia solo 4.2).
-2. Si hay que implementar los 7 casos de uso o un subconjunto.
+2. Aceptación del alcance local de siete casos y sus límites declarados (RD6/RD8, jornadas entre días, infraestructura y SMTP).
 
 **Inconsistencias en los documentos base** (conviene cerrarlas antes de diagramar)
 
@@ -362,9 +367,9 @@ Antes de construir: validar los prototipos con supervisores usando wireframes de
 | 1 | El código EF-1001-5 se usa para "Gestionar Proveedores e Insumos", "Registrar Insumos" y "Editar Cliente" | Renumerar; Editar Cliente va dentro de Gestionar Clientes |
 | 2 | En el PDF, EF-1001-5 solo desarrolla "Registrar Insumos"; el Modelado final tiene el flujo completo (RFQ, orden de compra, recepción) | Tomar el del Modelado final |
 | 3 | "Consultar Estado de Pedido" está en la Matriz de Accesos pero no tiene especificación | Especificarlo o tratarlo como consulta de solo lectura dentro de pedidos |
-| 4 | Reportes: la matriz le da acceso al Supervisor, pero EF-1001-8 solo nombra a Jefe de Producción y Gerencia | Definir cuál manda |
+| 4 | Reportes: diferencia de perfiles | CHG-04 local: Jefe de Producción y Gerencia; no se adjunta acta externa de aprobación |
 | 5 | Bajo el 15 % hay dos reglas distintas: varianza del avance contra la velocidad teórica del telar (EF-1001-7) y consumo de insumos contra el teórico (RD4) | Separarlas en dos reglas con nombre propio |
 | 6 | El pedido "genera el código de Orden de Producción" al registrarse, pero la orden interna solo puede emitirse con el 40 % | Código de pedido al registrar; orden interna al pasar a En Producción (ya asumido en 5.1) |
 | 7 | La avería "notifica a Mantenimiento", pero no hay actor ni caso de uso de mantenimiento (el propio Modelado lo deja como recomendación) | Por ahora solo registrar la incidencia y cambiar el estado de la máquina |
-| 8 | El despacho lo hace el Encargado de Almacén, pero no hay flujo que lleve el pedido a "Despachado" | Agregar el paso o dejarlo fuera del alcance de forma explícita |
-| 9 | RDS1 fija Spring Boot 3.x, ya sin soporte gratuito | Cambio menor a 4.x (ver 4.2) |
+| 8 | Despacho sin caso de uso formal | CHG-05 lo excluye; termina en `TERMINADO` |
+| 9 | Versión y soporte del framework | 3.5.16 fijada; CHG-01 anulado. Soporte/vulnerabilidades pendientes de comprobación |

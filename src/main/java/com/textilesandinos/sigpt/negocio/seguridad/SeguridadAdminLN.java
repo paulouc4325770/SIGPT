@@ -43,6 +43,12 @@ public class SeguridadAdminLN {
         return usuarioDAO.listar();
     }
 
+    /** Obtiene una cuenta para editarla. */
+    public Usuario buscarUsuario(int idUsuario) {
+        return usuarioDAO.buscarPorId(idUsuario)
+                .orElseThrow(() -> new ReglaNegocioException("El usuario solicitado no existe."));
+    }
+
     /** Perfiles del sistema. */
     public List<Perfil> listarPerfiles() {
         return perfilDAO.listar();
@@ -84,6 +90,19 @@ public class SeguridadAdminLN {
         usuarioDAO.actualizar(usuario);
         auditoria.registrar(codUsuario, "seguridad", "EDITAR_USUARIO", "usuario",
                 String.valueOf(usuario.getIdUsuario()), "Codigo " + usuario.getCodUsuario());
+    }
+
+    /** Elimina una cuenta, excepto la utilizada por la sesión actual. */
+    public void eliminarUsuario(int idUsuario, Integer idUsuarioActual, String codUsuario) {
+        if (idUsuarioActual != null && idUsuario == idUsuarioActual) {
+            throw new ReglaNegocioException("No puede eliminar su propio usuario mientras tiene la sesión iniciada.");
+        }
+        Usuario usuario = buscarUsuario(idUsuario);
+        if (usuarioDAO.eliminar(idUsuario) == 0) {
+            throw new ReglaNegocioException("No se pudo eliminar el usuario.");
+        }
+        auditoria.registrar(codUsuario, "seguridad", "ELIMINAR_USUARIO", "usuario",
+                String.valueOf(idUsuario), "Codigo " + usuario.getCodUsuario());
     }
 
     /** Genera una nueva clave para el usuario. */

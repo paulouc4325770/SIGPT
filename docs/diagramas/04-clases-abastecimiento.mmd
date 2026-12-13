@@ -29,7 +29,7 @@ classDiagram
     +String estado
   }
   class CotizacionProveedor {
-    +Integer idCotizacion
+    +Integer idCotizacionProveedor
     +Integer idSolicitud
     +Integer idProveedor
     +BigDecimal precioUnitario
@@ -60,6 +60,7 @@ classDiagram
     +BigDecimal cantidad
     +BigDecimal precioUnitario
     +Integer idOrdenCompra
+    +Integer idOrdenProduccion
     +LocalDate fecha
   }
   Proveedor "1" --> "*" Insumo : homologa
