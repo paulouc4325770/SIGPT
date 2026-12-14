@@ -1,0 +1,16 @@
+flowchart TB
+  I((Inicio)) --> R["Registrar pedido y ficha<br/>validando minimo y capacidad"]
+  R --> C["Emitir cotizacion<br/>y registrar adelanto"]
+  C --> M{"Vigente y verificado<br/>alcanza 40 por ciento?"}
+  M -->|No| P["No habilitar produccion"]
+  M -->|Si| O["Emitir orden, asignar recursos<br/>y registrar avance con lote"]
+  O --> Q["Inspeccionar color<br/>contra tolerancia de ficha"]
+  Q --> QC{"Conforme?"}
+  QC -->|No| MER["Marcar merma<br/>sin sumar progreso"]
+  QC -->|Si| CO["Sumar metros consolidados"]
+  CO --> TOT{"Consolidado alcanza<br/>100 por ciento?"}
+  TOT -->|No| O
+  TOT -->|Si| T["Marcar terminado<br/>y habilitar parte diario"]
+  T --> FIN((Fin))
+  P --> FIN
+  MER --> FIN

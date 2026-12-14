@@ -14,9 +14,10 @@ classDiagram
     +Integer idPedido
     +String codPedido
     +Integer idCliente
-    +Decimal metros
+    +BigDecimal metros
     +LocalDate fechaEntrega
-    +EstadoPedido estado
+    +String estado
+    +BigDecimal metrosConsolidados
   }
   class FichaTecnica {
     +Integer idFicha
@@ -40,8 +41,8 @@ classDiagram
     +Integer idAdelanto
     +Integer idCotizacion
     +BigDecimal monto
-    +LocalDate fechaRegistro
-    +Boolean verificado
+    +LocalDate fechaAdelanto
+    +boolean verificado
     +String referencia
   }
   class OrdenProduccion {
@@ -50,8 +51,8 @@ classDiagram
     +Integer idPedido
     +BigDecimal metrosTotales
     +BigDecimal metrosConsolidados
-    +Decimal horasMaquinaPrevistas
-    +Decimal horasHombrePrevistas
+    +BigDecimal horasMaquinaPrevistas
+    +BigDecimal horasHombrePrevistas
     +String estado
   }
   Cliente "1" --> "*" Pedido : requiere

@@ -1,19 +1,28 @@
 sequenceDiagram
-  actor SUP as Supervisor de Tareas
+  actor SUP as Supervisor
   participant C as AsignacionController
   participant LN as AsignacionLN
   participant P as ParametrosNegocio
-  participant DAO as AsignacionDAO / MaquinaDAO / OperarioDAO
+  participant DAO as AsignacionDAO
+  participant MD as MaquinaDAO
+  participant A as AuditoriaHelper
 
-  SUP->>C: Selecciona OP "En Producción"
-  C->>LN: listarOrdenesEnProduccion()
-  C->>LN: listarMaquinasPorEstado() / listarOperariosPorTurno()
-  SUP->>C: asigna operario + máquina + turno + meta de metros
-  C->>LN: registrar(dto)
-  LN->>DAO: consultarTurnosDelOperario(operario, fecha)
-  LN->>P: get("JORNADA_MAXIMA_HORAS") = 16
-  LN->>LN: validar horas acumuladas < 16 (RD3) -> si no, bloquea y explica
-  LN->>DAO: consultarEstadoMaquina(maquina)
-  LN->>LN: si ocupada/mantenimiento -> sugiere máquina de back-up
-  LN->>DAO: insertarAsignacion (transacción)
-  LN-->>C: cronograma diario de labores
+  SUP->>C: selecciona orden, recursos, fecha, turno y meta
+  C->>LN: asignar(formulario, codUsuario)
+  Note over LN: Consulta OperarioDAO, TurnoDAO y OrdenProduccionDAO
+  LN->>MD: buscarPorId(idMaquina)
+  LN->>DAO: listarPorMaquinaYFecha(idMaquina, fecha)
+  LN->>P: decimal(JORNADA_MAXIMA_HORAS)
+  LN->>DAO: horasAsignadas(idOperario, fecha)
+  alt Maquina no disponible u horas de la fecha > 16
+    LN-->>C: ReglaNegocioException
+    C-->>SUP: rechazo - seleccione otra maquina o turno
+  else Asignacion valida
+    LN->>DAO: insertar(asignacion, codUsuario)
+    LN->>MD: actualizarEstado(OCUPADA), si estaba LIBRE
+    LN->>A: registrar(ASIGNAR_OPERARIO)
+    Note over DAO,A: Llamadas separadas - sin transaccion global acreditada
+    LN-->>C: asignacion
+    C-->>SUP: confirmacion
+  end
+  Note over LN: RD3 controla horas por fecha - continuidad entre dias pendiente

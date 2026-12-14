@@ -56,8 +56,8 @@
           <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
               <thead>
-              <tr><th>Codigo</th><th>Nombres</th><th>Area</th><th>Perfil</th>
-                <th>Intentos</th><th>Ultimo acceso</th><th>Estado</th><th></th></tr>
+              <tr><th>Usuario</th><th>Nombres</th><th>Área</th><th>Perfil</th>
+                <th>Intentos</th><th class="columna-fecha">Último acceso</th><th>Estado</th><th>Acciones</th></tr>
               </thead>
               <tbody>
               <tr th:each="u : ${usuarios}">
@@ -66,23 +66,87 @@
                 <td th:text="${u.area}">Gerencia</td>
                 <td th:text="${u.perfil != null} ? ${u.perfil.nombrePerfil} : ''">Perfil</td>
                 <td th:text="${u.intentosFallidos}">0</td>
-                <td th:text="${u.ultimoAcceso}">2026-11-12</td>
+                <td class="columna-fecha"
+                    th:text="${u.ultimoAcceso == null ? 'Nunca' : #temporals.format(u.ultimoAcceso, 'dd/MM/yyyy HH:mm')}">12/11/2026 10:30</td>
                 <td>
                   <span class="badge"
                         th:classappend="${u.estado} ? 'bg-success' : 'bg-secondary'"
                         th:text="${u.estado} ? 'Activo' : 'Inactivo'">Activo</span>
                 </td>
                 <td class="text-end">
-                  <form th:action="@{/seguridad/usuarios/clave}" method="post" class="d-flex gap-1">
+                  <div class="d-flex gap-1 justify-content-end flex-wrap">
+                  <button type="button" class="btn btn-sm btn-outline-primary"
+                          data-bs-toggle="modal"
+                          th:attr="data-bs-target=${'#editarUsuario' + u.idUsuario}">Editar</button>
+                  <form th:action="@{/seguridad/usuarios/eliminar}" method="post"
+                        onsubmit="return confirm('¿Está seguro de eliminar este usuario?');">
                     <input type="hidden" name="idUsuario" th:value="${u.idUsuario}">
-                    <input type="password" name="clave" class="form-control form-control-sm"
-                           style="width:120px" placeholder="Nueva clave">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Resetear</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
                   </form>
+                  </div>
                 </td>
               </tr>
               </tbody>
             </table>
+          </div>
+
+          <div th:each="u : ${usuarios}" class="modal fade"
+               th:id="${'editarUsuario' + u.idUsuario}" tabindex="-1"
+               aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <form th:action="@{/seguridad/usuarios/guardar}" method="post">
+                  <div class="modal-header">
+                    <h3 class="modal-title fs-5">Editar usuario</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                  </div>
+                  <div class="modal-body">
+                    <input type="hidden" name="idUsuario" th:value="${u.idUsuario}">
+                    <div class="mb-3">
+                      <label class="form-label" th:for="${'codigoEditar' + u.idUsuario}">Código de usuario</label>
+                      <input type="text" class="form-control" name="codUsuario"
+                             th:id="${'codigoEditar' + u.idUsuario}" th:value="${u.codUsuario}"
+                             readonly required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" th:for="${'nombresEditar' + u.idUsuario}">Nombres</label>
+                      <input type="text" class="form-control" name="nombres"
+                             th:id="${'nombresEditar' + u.idUsuario}" th:value="${u.nombres}" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" th:for="${'areaEditar' + u.idUsuario}">Área</label>
+                      <input type="text" class="form-control" name="area"
+                             th:id="${'areaEditar' + u.idUsuario}" th:value="${u.area}">
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" th:for="${'perfilEditar' + u.idUsuario}">Perfil</label>
+                      <select class="form-select" name="idPerfil"
+                              th:id="${'perfilEditar' + u.idUsuario}" required>
+                        <option th:each="p : ${perfiles}" th:value="${p.idPerfil}"
+                                th:text="${p.codPerfil} + ' - ' + ${p.nombrePerfil}"
+                                th:selected="${p.idPerfil == u.idPerfil}">Perfil</option>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" th:for="${'claveEditar' + u.idUsuario}">Nueva contraseña</label>
+                      <input type="password" class="form-control" name="clave"
+                             th:id="${'claveEditar' + u.idUsuario}"
+                             placeholder="Dejar vacía para conservar la actual">
+                      <div class="form-text">Solo se modificará si ingresa al menos 8 caracteres.</div>
+                    </div>
+                    <div class="form-check">
+                      <input type="checkbox" class="form-check-input" name="estado" value="true"
+                             th:id="${'estadoEditar' + u.idUsuario}" th:checked="${u.estado}">
+                      <label class="form-check-label" th:for="${'estadoEditar' + u.idUsuario}">Usuario activo</label>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
       </div>

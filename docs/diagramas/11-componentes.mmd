@@ -15,13 +15,13 @@ graph LR
             NPED[PedidoLN<br/>ClienteLN]
             NABS[ProveedorLN<br/>InsumoLN<br/>KardexLN]
             NPLA[AsignacionLN<br/>AvanceLN<br/>CalidadLN]
-            NREP[ReporteGerencial<br/>FabricaReportes]
+            NREP[ReporteLN / ReporteBase<br/>FabricaReportes]
         end
 
         subgraph D["01 BackEnd · datos (JDBC)"]
             DSEG[UsuarioDAO<br/>OpcionDAO<br/>RegistroAuditoriaDAO]
             DPED[PedidoDAO<br/>ClienteDAO<br/>CotizacionDAO]
-            DABS[ProveedorDAO<br/>InsumoDAO<br/>KardexDAO]
+            DABS[ProveedorDAO<br/>InsumoDAO<br/>MovimientoKardexDAO]
             DPLA[AsignacionDAO<br/>RegistroAvanceDAO]
             DREP[ReporteDAO]
         end
@@ -45,6 +45,8 @@ graph LR
     VPN -->|HTTP| P
     P --> N
     N -->|interfaces DAO| D
+    NPLA -.DAO de pedidos.-> DPED
+    NREP -.DAO de varios modulos.-> D
     D -->|SQL parametrizado| DB
     T --- P
     T --- N

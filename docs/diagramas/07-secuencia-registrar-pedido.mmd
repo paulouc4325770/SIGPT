@@ -1,25 +1,32 @@
 sequenceDiagram
-  actor JP as Jefe de Producción
-  participant V as Vista Bandeja Pedidos
+  actor JP as Jefe de Produccion
   participant C as PedidoController
+  participant CL as ClienteLN
   participant LN as PedidoLN
   participant P as ParametrosNegocio
-  participant DAO as PedidoDAO / ClienteDAO / FichaTecnicaDAO
-  participant DB as MySQL
+  participant CP as CapacidadProduccionLN
+  participant DAO as PedidoDAO
+  participant A as AuditoriaHelper
 
-  JP->>V: "Nuevo Pedido"
-  V->>C: GET /pedidos/nuevo
-  C->>LN: listarClientes()
-  LN->>DAO: listar()
-  DAO->>DB: SELECT
-  C-->>V: formulario (clientes, ficha técnica)
-  JP->>C: POST /pedidos (datos de ficha técnica)
-  C->>LN: registrar(dto)
-  LN->>P: get("PEDIDO_MINIMO_METROS")
-  LN->>LN: validar metros >= 1000 (RD1)
-  LN->>LN: evaluarViabilidad(fechaEntrega) : máquinas + tintorería + mano de obra
-  LN->>DAO: guardarPedido + guardarFichaTecnica (transacción)
-  DAO->>DB: INSERT
-  LN->>DAO: registrarAuditoria("pedidos","registrar",codPedido)
-  LN-->>C: codPedido
-  C-->>JP: "Pedido registrado" (estado = Registrado)
+  JP->>C: GET /pedidos/nuevo
+  C->>CL: listar(null)
+  CL-->>C: clientes
+  C-->>JP: formulario con clientes
+  JP->>C: POST /pedidos/nuevo/guardar
+  C->>LN: registrar(formulario, codUsuario)
+  LN->>P: decimal(PEDIDO_MINIMO_METROS)
+  Note over LN: Valida campos, metraje y cliente activo mediante ClienteDAO
+  LN->>CP: esViable(metros, fechaEntrega)
+  CP-->>LN: capacidad teorica suficiente
+  alt Campos, cliente o capacidad invalidos
+    LN-->>C: ReglaNegocioException
+    C-->>JP: formulario con datos y mensaje
+  else Pedido admitido
+    LN->>DAO: insertarConFicha(pedido, ficha, codUsuario)
+    Note over DAO: Transaccion local pedido + ficha
+    DAO-->>LN: idPedido
+    LN->>A: registrar(usuario, operacion, entidad, id, detalle)
+    Note over LN,A: Auditoria en conexion separada
+    LN-->>C: idPedido
+    C-->>JP: redireccion a detalle del pedido
+  end

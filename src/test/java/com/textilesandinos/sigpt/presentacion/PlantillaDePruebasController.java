@@ -38,8 +38,9 @@ import com.textilesandinos.sigpt.entidades.planta.RegistroAvance;
 import com.textilesandinos.sigpt.entidades.planta.Turno;
 import com.textilesandinos.sigpt.entidades.reportes.ReporteGenerado;
 import com.textilesandinos.sigpt.entidades.reportes.ReporteGerencial;
-import com.textilesandinos.sigpt.entidades.seguridad.MatrizAcceso;
+import com.textilesandinos.sigpt.presentacion.seguridad.SeguridadAdminController.FilaMatrizVista;
 import com.textilesandinos.sigpt.entidades.seguridad.Opcion;
+import com.textilesandinos.sigpt.entidades.seguridad.MatrizAcceso;
 import com.textilesandinos.sigpt.entidades.seguridad.Perfil;
 import com.textilesandinos.sigpt.entidades.seguridad.Usuario;
 import com.textilesandinos.sigpt.negocio.abastecimiento.CotizacionProveedorFormulario;
@@ -77,6 +78,10 @@ public class PlantillaDePruebasController {
         atributos.put("pedido", "pedidos/formulario".equals(plantilla)
                 ? new PedidoFormulario()
                 : entidad);
+        if ("seguridad/perfiles".equals(plantilla)) {
+            atributos.put("matriz", atributos.get("matrizVista"));
+        }
+        atributos.remove("matrizVista");
         atributos.forEach(modelo::addAttribute);
         return plantilla;
     }
@@ -398,15 +403,19 @@ public class PlantillaDePruebasController {
         atributos.put("usuario", usuarioAdmin);
         atributos.put("perfiles", List.of(perfil));
 
-        MatrizAcceso acceso = new MatrizAcceso();
-        acceso.setIdPerfil(1);
-        acceso.setCodPerfil("JPROD");
-        acceso.setNombrePerfil("Jefe de Produccion");
-        acceso.setIdOpcion(31);
-        acceso.setNombreOpcion("Inicio");
-        acceso.setUrlOpcion("/inicio");
-        acceso.setAsignado(true);
-        atributos.put("matriz", List.of(acceso));
+        FilaMatrizVista acceso = new FilaMatrizVista("General", "Inicio");
+        acceso.asignar(1);
+        atributos.put("matrizVista", List.of(acceso));
+
+        MatrizAcceso accesoCrudo = new MatrizAcceso();
+        accesoCrudo.setIdPerfil(1);
+        accesoCrudo.setCodPerfil("JPROD");
+        accesoCrudo.setNombrePerfil("Jefe de Produccion");
+        accesoCrudo.setIdOpcion(31);
+        accesoCrudo.setNombreOpcion("Inicio");
+        accesoCrudo.setUrlOpcion("/inicio");
+        accesoCrudo.setAsignado(true);
+        atributos.put("matriz", List.of(accesoCrudo));
 
         Opcion opcionCatalogo = new Opcion();
         opcionCatalogo.setIdOpcion(31);

@@ -9,16 +9,19 @@
 </head>
 <body>
 
-<!-- ================= Layout de acceso (pantalla de login) ================= -->
 <div th:fragment="layout(contenido)" class="pantalla-login">
-  <div class="tarjeta-login">
-    <div class="login-cabecera">
-      <h1 class="marca">SIGPT</h1>
-      <p class="subtitulo">Sistema Integral de Gestion de Produccion Textil</p>
-      <p class="empresa">Textiles Andinos S.A.C.</p>
+  <section class="login-identidad" aria-label="Presentación de SIGPT">
+    <p class="login-institucion">Textiles Andinos S.A.C. · UNMSM FISI</p>
+    <div class="login-mensaje">
+      <p class="login-sigla">SIGPT</p>
+      <p>Sistema Integral de Gestión de Producción Textil</p>
     </div>
-    <div th:insert="${contenido}"></div>
-  </div>
+  </section>
+  <section class="login-acceso">
+    <div class="tarjeta-login">
+      <div th:insert="${contenido}"></div>
+    </div>
+  </section>
   <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
 </div>
 

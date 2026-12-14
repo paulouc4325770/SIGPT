@@ -9,50 +9,60 @@
 </head>
 <body>
 
-<!-- ================= Layout principal (oficina y planta) ================= -->
-<div th:fragment="layout(contenido)">
-
-  <div class="d-flex">
-    <!-- ---------------- Menu lateral (armado desde la BD por perfil) ---------------- -->
-    <aside class="sidebar" th:if="${usuarioActual != null}">
-      <div class="sidebar-brand">
-        <span class="brand">SIGPT</span>
-        <span class="brand-sub" th:text="${nombreAplicacion}">Textiles Andinos</span>
-      </div>
-
-      <nav class="sidebar-menu">
-        <div th:each="grupo : ${menu}" class="menu-group">
-          <p class="menu-title" th:text="${grupo.key}">Grupo</p>
-          <ul class="nav flex-column">
-            <li class="nav-item" th:each="opcion : ${grupo.value}">
-              <a class="nav-link" th:href="@{${opcion.urlOpcion}}" th:text="${opcion.nombreOpcion}">
-                Opcion
-              </a>
-            </li>
-          </ul>
-        </div>
-      </nav>
-    </aside>
-
-    <!-- ---------------- Contenido ---------------- -->
-    <div class="contenedor-principal">
-      <header class="barra-superior">
-        <div class="usuario-info">
-          <span class="usuario-nombre" th:if="${usuarioActual != null}"
-                th:text="${usuarioActual.nombres}">Usuario</span>
-          <span class="usuario-rol badge" th:if="${usuarioActual != null and usuarioActual.perfil != null}"
-                th:text="${usuarioActual.perfil.nombrePerfil}">Perfil</span>
-          <span class="usuario-area small" th:if="${usuarioActual != null}"
-                th:text="${usuarioActual.area}">Area</span>
-        </div>
-        <a class="btn btn-sm btn-outline-light" th:href="@{/seguridad/logout}">Cerrar sesion</a>
-      </header>
-
-      <main class="contenido" th:insert="${contenido}"></main>
+<div th:fragment="layout(contenido)" class="aplicacion" th:if="${usuarioActual != null}">
+  <header class="cabecera-aplicacion">
+    <div class="navegacion-principal">
+      <a class="marca-sistema" th:href="@{/inicio}" aria-label="Ir al inicio">SIGPT</a>
+      <a class="modulo-link" th:each="grupo, estadoGrupo : ${menu}"
+         th:href="@{${#lists.isEmpty(grupo.value) ? '/inicio' : grupo.value[0].urlOpcion}}"
+         th:text="${grupo.key}" th:attr="data-group=${estadoGrupo.index}">Módulo</a>
     </div>
-  </div>
+
+    <div class="sesion-usuario">
+      <div class="usuario-info">
+        <span class="usuario-nombre" th:text="${usuarioActual.nombres}">Usuario</span>
+        <span class="usuario-rol" th:if="${usuarioActual.perfil != null}"
+              th:text="${usuarioActual.perfil.nombrePerfil}">Perfil</span>
+      </div>
+      <a class="boton-sesion" th:href="@{/seguridad/logout}">Cerrar sesión</a>
+    </div>
+  </header>
+
+  <nav class="navegacion-secundaria" aria-label="Opciones del módulo">
+    <div class="subnav-grupo" th:each="grupo, estadoGrupo : ${menu}"
+         th:attr="data-group=${estadoGrupo.index}">
+      <a class="subnav-link" th:each="opcion : ${grupo.value}"
+         th:href="@{${opcion.urlOpcion}}" th:text="${opcion.nombreOpcion}"
+         th:attr="data-path=${opcion.urlOpcion}">Opción</a>
+    </div>
+  </nav>
+
+  <main class="contenido" th:insert="${contenido}"></main>
 
   <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+  <script>
+    (() => {
+      const path = window.location.pathname.replace(/\/$/, '') || '/inicio';
+      let activeGroup = null;
+      let bestMatch = '';
+      document.querySelectorAll('.subnav-link').forEach(link => {
+        const target = (link.dataset.path || '').replace(/\/$/, '');
+        if (target && (path === target || path.startsWith(target + '/')) && target.length >= bestMatch.length) {
+          bestMatch = target;
+          activeGroup = link.closest('.subnav-grupo')?.dataset.group;
+        }
+      });
+      document.querySelectorAll('.subnav-grupo').forEach(group => {
+        group.classList.toggle('activo', group.dataset.group === activeGroup);
+      });
+      document.querySelectorAll('.modulo-link[data-group]').forEach(link => {
+        link.classList.toggle('activo', link.dataset.group === activeGroup);
+      });
+      document.querySelectorAll('.subnav-link').forEach(link => {
+        link.classList.toggle('activo', (link.dataset.path || '').replace(/\/$/, '') === bestMatch);
+      });
+    })();
+  </script>
 </div>
 
 </body>

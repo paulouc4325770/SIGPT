@@ -1,5 +1,5 @@
 erDiagram
-  USUARIO ||--|| PERFIL : "perfil asignado"
+  PERFIL ||--o{ USUARIO : "perfil asignado"
   PERFIL ||--o{ PERFIL_OPCION : "accede a"
   OPCION ||--o{ PERFIL_OPCION : "opcion"
   OPCION ||--o{ OPCION : "opcion padre (jerarquia del menu)"
@@ -9,7 +9,6 @@ erDiagram
   PEDIDO ||--|| FICHA_TECNICA : "compone"
   PEDIDO ||--o{ COTIZACION : "recibe"
   COTIZACION ||--o{ ADELANTO : "registra"
-  TIPO_CAMBIO ||--o{ COTIZACION : "valoriza (CHG-02)"
   PEDIDO ||--o| ORDEN_PRODUCCION : "se convierte (RD2)"
 
   PROVEEDOR ||--o{ INSUMO : "homologa"
@@ -33,11 +32,11 @@ erDiagram
   ORDEN_PRODUCCION ||--o{ LOTE : "produce"
   ASIGNACION ||--o{ LOTE : "origina"
   LOTE ||--o{ INSPECCION_CALIDAD : "inspeccionada"
-  LOTE ||--o{ LOTE_INSUMO : "consume"
+  LOTE ||--o{ LOTE_INSUMO : "relacion de esquema"
   MOVIMIENTO_KARDEX ||--o{ LOTE_INSUMO : "es el origen"
   REGISTRO_AVANCE ||--o{ INCIDENCIA : "origina"
   MAQUINA ||--o{ INCIDENCIA : "sufre"
-  ORDEN_PRODUCCION ||--o| PARTE_DIARIO_PRODUCCION : "cierra al 100%"
+  ORDEN_PRODUCCION ||--o{ PARTE_DIARIO_PRODUCCION : "parte por fecha"
 
   USUARIO {
     int id_usuario PK

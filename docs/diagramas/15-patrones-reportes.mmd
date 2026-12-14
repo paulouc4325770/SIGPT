@@ -1,0 +1,50 @@
+classDiagram
+  direction LR
+  class ReporteLN {
+    +generar(codigo, formato, filtros, usuario)
+    -resolverFormato(codigo)
+    -crear(codigo)
+  }
+  class FabricaReportes {
+    +porCodigo(codigo) ReporteBase
+  }
+  class ReporteBase {
+    <<abstract>>
+    +codigo() String
+    +titulo() String
+    +generar(filtros, formato, usuario) ResultadoReporte
+    -registrarEnHistorial(filtros, formato, usuario)
+  }
+  class ReporteAvancePedidos
+  class ReporteProductividad
+  class ReporteConsumoMerma
+  class ReporteEficiencia
+  class CalculoReporte {
+    <<interface>>
+    +columnas()
+    +filas(filtros)
+    +indicadores(filtros)
+    +filtrosSoportados()
+  }
+  class EstrategiaFormato {
+    <<interface>>
+    +codigo()
+    +escribir(resultado)
+    +extension()
+  }
+  class FormatoPantalla
+  class FormatoPdf
+  class FormatoExcel
+  ReporteLN --> FabricaReportes : registro de beans
+  FabricaReportes --> ReporteBase : selecciona
+  ReporteBase <|-- ReporteAvancePedidos
+  ReporteBase <|-- ReporteProductividad
+  ReporteBase <|-- ReporteConsumoMerma
+  ReporteBase <|-- ReporteEficiencia
+  ReporteBase --> CalculoReporte : campo - Strategy
+  ReporteBase ..> EstrategiaFormato : parametro de generar - Bridge variante
+  EstrategiaFormato <|.. FormatoPantalla
+  EstrategiaFormato <|.. FormatoPdf
+  EstrategiaFormato <|.. FormatoExcel
+  note for ReporteBase "generar es final - Template Method"
+  note for ReporteLN "La seleccion fija de formatos limita OCP"

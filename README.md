@@ -25,10 +25,7 @@ información auditable.
 | Integración continua | GitHub Actions | RDS3 |
 | Versionado | Git + Pull Requests | RDS3 / RDS4 |
 
-> **Spring Boot 3.5.16** es la última versión publicada de la línea 3.x. Se
-> mantiene esa línea porque RDS1 fija "Spring Boot 3.x" y evita la
-> unfamiliaridad con la API de la rama 4. El CHG-01 propuesto en el documento de
-> arquitectura queda por lo tanto **anulado**.
+> `pom.xml` fija **Spring Boot 3.5.16** y Java 17. CHG-01 figura **anulado**. Esta documentación no verifica que sea la última versión publicada ni que sus dependencias estén libres de vulnerabilidades; revisar soporte oficial y análisis SCA antes de producción.
 
 ---
 
@@ -62,15 +59,18 @@ src/main/java/com/textilesandinos/sigpt/
 └── utilesweb/           03 Transversal — sesión, permisos, errores, binders
 ```
 
-**Reglas de dependencia (estrictas):**
+**Dependencias principales (con límites documentados):**
 
 ```
 presentacion → negocio → datos (solo interfaces)
-entidades, utiles, utilesweb → no dependen de nadie
+entidades → Java y tipos del dominio
+utiles → Java, bibliotecas y entidades
+utilesweb → entidades y servicios web/negocio, sin DAO
 ```
 
-La capa `presentacion` **no** accede a la capa de datos: ninguna pantalla se
-saltarse una regla de negocio.
+La capa `presentacion` delega en negocio y **no** accede directamente a datos. Esto evita el salto directo a SQL, pero no demuestra por sí solo que todas las reglas estén completas.
+
+La separación entre módulos no es estricta: planta y reportes usan interfaces DAO de otros módulos. Las LN también usan `datos.comun.AuditoriaHelper` concreto. Las transacciones son locales de DAO; no hay atomicidad global acreditada para operaciones con varios DAO y auditoría. Véase DAS §3.2 y §5.4.
 
 ---
 
@@ -98,7 +98,7 @@ mysql -u root -p sigpt < src/main/resources/db/schema.sql
 mysql -u root -p sigpt < src/main/resources/db/seed.sql
 ```
 
-`schema.sql` es idempotente: borra y vuelve a crear todas las tablas.
+**Advertencia:** `schema.sql` borra y vuelve a crear tablas. Solo usar en una BD vacía/de prueba o tras respaldo aprobado; no aplicar sobre datos reales para actualizar documentación.
 
 ### 3.3 Configurar la conexión local
 
@@ -157,19 +157,17 @@ Todos usan la contraseña `Sigpt2026*`.
 | Regla | Ubicación | Parámetro que la controla |
 |---|---|---|
 | RD1 · pedido mínimo 1 000 m | `PedidoLN.registrar` | `PEDIDO_MINIMO_METROS` |
-| RD2 · adelanto mínimo 40 % | `PedidoLN` (transición a En Producción) | `ADELANTO_MINIMO_PORCENTAJE` |
-| RD3 · máximo 16 h en turnos consecutivos | `AsignacionLN.registrar` | `JORNADA_MAXIMA_HORAS` |
-| RD4 · varianza de consumo > 15 % | `KardexLN.registrarSalida` | `VARIANZA_MAXIMA_CONSUMO_PORCENTAJE` |
+| RD2 · adelanto mínimo 40 % | `CotizacionLN.registrarAdelanto` | `ADELANTO_MINIMO_PORCENTAJE` |
+| RD3 · límite de horas por fecha (continuidad entre días pendiente) | `AsignacionLN.asignar` | `JORNADA_MAXIMA_HORAS` |
+| RD4 · varianza de consumo > 15 % | `KardexLN.alertaVarianzaConsumo` | `VARIANZA_MAXIMA_CONSUMO_PORCENTAJE` |
 | RD5 · MSDS obligatorio | `InsumoLN.registrar` | — |
-| RD6 · trazabilidad del lote | `KardexLN` / `CalidadLN` | — |
-| RD7 · varianza de color | `CalidadLN.registrarInspeccion` | `TOLERANCIA_COLOR_DEFAULT` |
-| R‑Varianza · avance < 15 % del teórico | `AvanceLN.registrar` | `VARIANZA_MAXIMA_AVANCE_PORCENTAJE` |
-| R‑Stock · alerta de stock mínimo | `KardexLN.registrarMovimiento` | — |
+| RD6 · trazabilidad del lote | Esquema y DAO; operación y reporte integral no acreditados | — |
+| RD7 · varianza de color | `CalidadLN.inspeccionar` | `TOLERANCIA_COLOR_DEFAULT` |
+| R-Varianza · desviación negativa mayor del 15 % | `AvanceLN.registrar` | `VARIANZA_MAXIMA_AVANCE_PORCENTAJE` |
+| R-Stock · alerta de stock mínimo | `InsumoLN.alertasStockMinimo` | — |
 | 3 intentos y bloqueo de 15 min | `SeguridadLN.autenticar` | `INTENTOS_MAXIMOS_LOGIN`, `MINUTOS_BLOQUEO_CUENTA` |
 
-**Los umbrales no están en el código**: viven en la tabla `parametro` y se cargan
-al arrancar en el Singleton `ParametrosNegocio`. Un administrador puede
-cambiarlos sin recompilar.
+Los umbrales principales viven en `parametro` y se cargan al arrancar en el bean singleton `ParametrosNegocio`. Cambiarlos exige recarga o reinicio, no recompilación. Persisten constantes adicionales en código (sesión, turnos y pesos de adjudicación).
 
 ---
 
@@ -185,6 +183,8 @@ cambiarlos sin recompilar.
 - Páginas de error propias sin detalle técnico al usuario.
 - Secretos fuera del repositorio.
 
+Estos controles no constituyen certificación OWASP. HTTPS/SMTP, CSRF, autorización por objeto/acción, rotación de sesión y evaluación de dependencias siguen sin acreditarse; el cliente externo se vincula por nombre. El estado y los riesgos se detallan en `docs/cierre-tecnico.md`.
+
 ---
 
 ## 7. Documentación
@@ -194,10 +194,12 @@ cambiarlos sin recompilar.
 | Documento de arquitectura (vistas 4+1) | `docs/Documento-de-Arquitectura.md` |
 | Decisiones de diseño D1–D10 | `docs/Decisiones-de-Diseno.md` |
 | Cierre técnico (revisión OWASP, carga y despliegue) | `docs/cierre-tecnico.md` |
+| Complemento académico: 24 fuentes, casos, HU, UX, patrones y límites | `docs/Complemento-Academico.md` |
+| Documento Word consolidado v1.3 | `docs/arquitectura-word/SIGPT-DAS-base.docx` |
 | Plan de pruebas de carga (JMeter) | `docs/pruebas-carga/plan-carga-sigpt.jmx` |
 | Script de pruebas de carga (Python) | `scripts/prueba-carga.py` |
-| **20 diagramas** (12 propios + 8 del Modelo de Negocio) | `docs/diagramas/` |
-| Fuente editable de los diagramas | `docs/diagramas/*.mmd` (Mermaid) |
+| **23 imágenes** (15 Mermaid + 8 heredadas) | `docs/diagramas/` |
+| Fuente editable de los 15 diagramas propios; las 8 imágenes heredadas no tienen editable original local | `docs/diagramas/*.mmd` (Mermaid) |
 | Esquema de base de datos | `src/main/resources/db/schema.sql` |
 | Datos de prueba | `src/main/resources/db/seed.sql` |
 
@@ -286,6 +288,8 @@ enlaces de **PDF** y **Excel** heredan los mismos criterios.
 | `FiltrosReporteTest` | 5 | Rango de fechas inclusivo y cadena de consulta que comparten la pantalla y la exportación |
 | `TitulosPantallaTest` | 1 | El título y el encabezado de cada pantalla salen de su opción de menú |
 | **Total** | **148** | `mvn clean verify` |
+
+**Corte documental 13/12/2026:** suma comprobada en los 19 informes Surefire conservados: 148 casos, 0 fallos, 0 errores y 0 omitidos. No se reejecutaron pruebas contra la BD en esta actualización. Los estados «Completo» identifican componentes entregados, no aceptación de todos los requisitos; ver límites RD3/RD6/RD8, atomicidad e infraestructura en el DAS. Hay 26 archivos de plantilla (incluidos layouts/error), cifra distinta del alcance de pantallas de la suite histórica.
 
 La integración continua (`.github/workflows/ci.yml`) levanta un **MySQL 8.0**
 en un contenedor, aplica `schema.sql` + `seed.sql` y ejecuta `mvn clean verify`

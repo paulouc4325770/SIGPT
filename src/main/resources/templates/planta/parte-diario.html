@@ -13,9 +13,9 @@
     <div class="card mb-3">
       <div class="card-header">Generar parte diario</div>
       <div class="card-body">
-        <form class="row g-2 align-items-end" th:action="@{/planta/parte-diario/guardar}" method="post">
-          <div class="col-12 col-md-6">
-            <label class="form-label" for="idOrden">Orden de Produccion</label>
+        <form class="row g-2 align-items-start" th:action="@{/planta/parte-diario/guardar}" method="post">
+          <div class="col-12 col-md-7">
+            <label class="form-label" for="idOrden">Orden de Producción</label>
             <select class="form-select" id="idOrden" name="idOrden" required>
               <option value="">Seleccione</option>
               <option th:each="orden : ${ordenes}" th:value="${orden.idOrden}"
@@ -23,10 +23,11 @@
                 OP-2026-0001</option>
             </select>
             <div class="form-text">
-              Se habilita cuando la orden alcanzo el 100 % del metraje consolidado.
+              Se habilita cuando la orden alcanzó el 100 % del metraje consolidado.
             </div>
           </div>
           <div class="col-12 col-md-3">
+            <label class="form-label d-none d-md-block invisible" aria-hidden="true">Acción</label>
             <button type="submit" class="btn btn-success w-100">Generar parte diario</button>
           </div>
         </form>

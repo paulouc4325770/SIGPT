@@ -11,13 +11,13 @@ graph TB
     NP[PedidoLN / ClienteLN]
     NA[InsumoLN / KardexLN]
     NL[AsignacionLN / AvanceLN]
-    NR[ReporteGerencial]
+    NR[ReporteLN / ReporteBase]
   end
   subgraph DA["01 BackEnd · datos"]
     DS[UsuarioDAO / OpcionDAO]
     DP[PedidoDAO / ClienteDAO]
-    DAI[InsumoDAO / KardexDAO]
-    DL[AsignacionDAO / AvanceDAO]
+    DAI[InsumoDAO / MovimientoKardexDAO]
+    DL[AsignacionDAO / RegistroAvanceDAO]
     DR[ReporteDAO]
   end
   TR["03 Transversal<br/>entidades · utiles · utilesweb"]
@@ -34,6 +34,10 @@ graph TB
   NA --> DAI
   NL --> DL
   NR --> DR
+  NL -.DAO de pedidos.-> DP
+  NR -.DAO de otros modulos.-> DP
+  NR -.consulta planta.-> DL
+  NR -.consulta abastecimiento.-> DAI
 
   DS --> DB
   DP --> DB

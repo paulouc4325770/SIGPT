@@ -122,15 +122,15 @@ class PruebasPlantillasTest {
     }
 
     @Test
-    @DisplayName("el menu lateral se monta una sola vez en la pagina")
-    void menuLateralNoSeRepite() throws Exception {
+    @DisplayName("la navegacion principal se monta una sola vez en la pagina")
+    void navegacionPrincipalNoSeRepite() throws Exception {
         String html = mockMvc.perform(get("/prueba-plantilla/inicio")
                         .session(sesionConPermiso("inicio")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(contar(html, "sidebar-menu")).isEqualTo(1);
-        assertThat(contar(html, "contenedor-principal")).isEqualTo(1);
+        assertThat(contar(html, "navegacion-principal")).isEqualTo(1);
+        assertThat(contar(html, "navegacion-secundaria")).isEqualTo(1);
     }
 
     /** Cuenta apariciones no solapadas de un texto. */
@@ -145,20 +145,20 @@ class PruebasPlantillasTest {
     }
 
     @Test
-    @DisplayName("la pantalla de inicio monta el menu lateral con las opciones del perfil")
-    void layoutMontaMenuLateral() throws Exception {
+    @DisplayName("la pantalla de inicio monta la navegacion con las opciones del perfil")
+    void layoutMontaNavegacion() throws Exception {
         mockMvc.perform(get("/prueba-plantilla/inicio").session(sesionConPermiso("inicio")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("sidebar-menu")))
+                .andExpect(content().string(Matchers.containsString("navegacion-principal")))
                 .andExpect(content().string(Matchers.containsString("Bandeja de Pedidos")));
     }
 
     @Test
-    @DisplayName("la pantalla de login no monta el menu lateral")
+    @DisplayName("la pantalla de login no monta la navegacion privada")
     void loginNoExponeMenu() throws Exception {
         mockMvc.perform(get("/seguridad/login"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.not(Matchers.containsString("sidebar-menu"))));
+                .andExpect(content().string(Matchers.not(Matchers.containsString("navegacion-principal"))));
     }
 
     @Test

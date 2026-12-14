@@ -1,18 +1,30 @@
 sequenceDiagram
   actor OP as Operario
   actor SUP as Supervisor
-  participant C as AvanceController
+  participant AC as AvanceController
   participant LN as AvanceLN
+  participant CC as CalidadController
   participant QC as CalidadLN
-  participant DAO as RegistroAvanceDAO / LoteDAO / InspeccionDAO
+  participant DAO as DAO de planta y pedidos
 
-  OP->>C: registra metros en terminal táctil
-  C->>LN: registrar(dto)
-  LN->>DAO: obtenerMetaYVelocidadTeorica(asignacion)
-  LN->>LN: varianza = (avance - teórico) / teórico -> si < -15 % alerta (R-Varianza)
-  LN->>DAO: insertarRegistroAvance
-  SUP->>C: inspecciona lote
-  C->>QC: registrarInspeccion(lote, varianzaColor, tolerancia)
-  QC->>QC: si varianzaColor > tolerancia de ficha técnica -> no aprueba (RD7)
-  QC->>DAO: insertarInspeccion + actualizar lote + consolidar metros (transacción)
-  QC->>DAO: si progreso = 100 % -> habilitar Parte Diario y Cierre de Lote
+  OP->>AC: formulario de avance
+  AC->>LN: registrar(formulario, codUsuario)
+  LN->>DAO: consultar asignacion y maquina
+  Note over LN: Calcula teorico y varianza - alerta si desviacion menor de -15 %
+  LN->>DAO: insertar avance y lote pendiente, llamadas separadas
+  LN-->>AC: ResultadoAvance con lote y alerta
+  SUP->>CC: inspeccion del lote
+  CC->>QC: inspeccionar(formulario, codUsuario)
+  QC->>DAO: buscar lote, orden, pedido, ficha y ultimo avance
+  alt Color excede tolerancia
+    QC->>DAO: insertar inspeccion y marcar merma/no conforme
+    Note over QC: No aumenta metros consolidados
+  else Lote conforme
+    QC->>DAO: insertar inspeccion, marcar conforme y sumar consolidado
+    opt Consolidado >= 100 %
+      QC->>DAO: marcar orden y pedido TERMINADO
+      Note over QC: Se habilita generarParteDiario
+    end
+  end
+  Note over QC,DAO: Varias conexiones - no transaccion unica de inspeccion/auditoria
+  QC-->>CC: ResultadoCalidad
